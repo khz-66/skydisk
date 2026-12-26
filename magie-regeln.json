@@ -1,0 +1,759 @@
+{
+  "version": 2,
+  "description": "Externe Faktorenliste für magische Operationen. Für konkrete Planeten-Aspekte nutzt 'kind': 'planetAspect' mit 'match' wie 'Konjunktion Mars Venus' (Planetenreihenfolge egal).",
+  "operations": [
+    {
+      "name": "Mantik",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mond",
+            "Merkur",
+            "Jupiter"
+          ],
+          "weight": 2,
+          "label": "Stunde Mond/Merkur/Jupiter"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mars",
+            "Saturn"
+          ],
+          "weight": -2,
+          "label": "Stunde Mars/Saturn"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Trigon Mond Merkur",
+            "Sextil Mond Jupiter",
+            "Konjunktion Mond Merkur"
+          ],
+          "weight": 3,
+          "label": "Klarer Geist/Mond-Aspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Quadrat Mars Mond",
+            "Opposition Saturn Mond"
+          ],
+          "weight": -2,
+          "label": "Störender Mond-Aspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Wasser",
+            "Luft"
+          ],
+          "weight": 1,
+          "label": "Element Wasser/Luft"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waxing",
+            "full"
+          ],
+          "weight": 1,
+          "label": "Zun./Vollmond"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "new"
+          ],
+          "weight": -1,
+          "label": "Neumond"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "night",
+            "twilight"
+          ],
+          "weight": 1,
+          "label": "Nacht/Dämmerung"
+        },
+        {
+          "kind": "event",
+          "match": [
+            "typ:Finsternis"
+          ],
+          "weight": 2,
+          "label": "Ereignis: Finsternis (symbolischer Bonus)"
+        }
+      ]
+    },
+    {
+      "name": "Evokation",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Merkur",
+            "Mond",
+            "Saturn",
+            "Mars"
+          ],
+          "weight": 2,
+          "label": "Stunde Merkur/Mo/Sa/Ma"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Sonne",
+            "Venus"
+          ],
+          "weight": -1,
+          "label": "Stunde Sonne/Venus"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Konjunktion Merkur Saturn",
+            "Sextil Mond Merkur",
+            "Quadrat Mars Saturn"
+          ],
+          "weight": 3,
+          "label": "Arbeits-/Bindungsaspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Opposition Sonne Mond"
+          ],
+          "weight": -2,
+          "label": "Spannung Sonne-Mond"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Erde",
+            "Wasser",
+            "Luft"
+          ],
+          "weight": 1,
+          "label": "Element Erde/Wasser/Luft"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Feuer"
+          ],
+          "weight": -1,
+          "label": "Element Feuer"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "night",
+            "twilight"
+          ],
+          "weight": 2,
+          "label": "Nacht/Dämmerung"
+        }
+      ]
+    },
+    {
+      "name": "Invokation",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Sonne",
+            "Jupiter",
+            "Venus",
+            "Mond"
+          ],
+          "weight": 2,
+          "label": "Stunde So/Ju/Ve/Mo"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Saturn"
+          ],
+          "weight": -2,
+          "label": "Stunde Saturn"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Konjunktion Sonne Jupiter",
+            "Trigon Sonne Venus",
+            "Sextil Jupiter Venus"
+          ],
+          "weight": 3,
+          "label": "Öffnender Licht-/Harmonieaspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Quadrat Saturn Sonne",
+            "Opposition Mars Sonne"
+          ],
+          "weight": -2,
+          "label": "Blockierender Aspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Feuer",
+            "Luft"
+          ],
+          "weight": 1,
+          "label": "Element Feuer/Luft"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waxing",
+            "full"
+          ],
+          "weight": 2,
+          "label": "Zun./Vollmond"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "day",
+            "twilight"
+          ],
+          "weight": 1,
+          "label": "Tag/Dämmerung"
+        },
+        {
+          "kind": "event",
+          "match": [
+            "typ:Finsternis"
+          ],
+          "weight": -2,
+          "label": "Ereignis: Finsternis (symbolischer Malus)"
+        }
+      ]
+    },
+    {
+      "name": "Theurgie",
+      "minGoodScore": 4,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Sonne",
+            "Jupiter",
+            "Saturn"
+          ],
+          "weight": 2,
+          "label": "Stunde Sonne/Jupiter/Saturn"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mars"
+          ],
+          "weight": -2,
+          "label": "Stunde Mars"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Trigon Sonne Jupiter",
+            "Konjunktion Jupiter Saturn",
+            "Sextil Sonne Saturn"
+          ],
+          "weight": 3,
+          "label": "Ordnender Aspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Quadrat Mars Jupiter",
+            "Opposition Mars Saturn"
+          ],
+          "weight": -2,
+          "label": "Unruhiger Aspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Feuer",
+            "Luft",
+            "Erde"
+          ],
+          "weight": 1,
+          "label": "Element Feuer/Luft/Erde"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waxing",
+            "full"
+          ],
+          "weight": 1,
+          "label": "Zun./Vollmond"
+        }
+      ]
+    },
+    {
+      "name": "Praktische Magie",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Merkur",
+            "Jupiter",
+            "Venus",
+            "Sonne"
+          ],
+          "weight": 2,
+          "label": "Stunde Me/Ju/Ve/So"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Saturn"
+          ],
+          "weight": -1,
+          "label": "Stunde Saturn"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Konjunktion Mars Venus",
+            "Sextil Jupiter Venus",
+            "Trigon Merkur Jupiter"
+          ],
+          "weight": 3,
+          "label": "Wirksamer Wirk-/Anziehungsaspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Quadrat Saturn Venus",
+            "Opposition Merkur Saturn"
+          ],
+          "weight": -2,
+          "label": "Hemmender Aspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Erde",
+            "Feuer"
+          ],
+          "weight": 1,
+          "label": "Element Erde/Feuer"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waxing"
+          ],
+          "weight": 2,
+          "label": "Zunehmender Mond"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "day"
+          ],
+          "weight": 1,
+          "label": "Tag"
+        },
+        {
+          "kind": "event",
+          "match": [
+            "typ:Merktag"
+          ],
+          "weight": 1,
+          "label": "Ereignis: persönlicher Merktag"
+        }
+      ]
+    },
+    {
+      "name": "Bannung/ Reinigung / Weihung",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Saturn",
+            "Mars",
+            "Sonne"
+          ],
+          "weight": 2,
+          "label": "Stunde Saturn/Mars/Sonne"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Venus"
+          ],
+          "weight": -1,
+          "label": "Stunde Venus"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Quadrat Mars Saturn",
+            "Opposition Sonne Saturn",
+            "Konjunktion Mars Sonne"
+          ],
+          "weight": 3,
+          "label": "Trennender/Reinigender Aspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Konjunktion Mars Venus"
+          ],
+          "weight": -1,
+          "label": "Konjunktion Mars Venus"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Feuer",
+            "Erde"
+          ],
+          "weight": 1,
+          "label": "Element Feuer/Erde"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waning",
+            "new"
+          ],
+          "weight": 2,
+          "label": "Abn./Neumond"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "full"
+          ],
+          "weight": -2,
+          "label": "Vollmond"
+        }
+      ]
+    },
+    {
+      "name": "Astralmagie",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mond",
+            "Merkur",
+            "Venus",
+            "Jupiter"
+          ],
+          "weight": 2,
+          "label": "Stunde Mo/Me/Ve/Ju"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mars"
+          ],
+          "weight": -1,
+          "label": "Stunde Mars"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Trigon Mond Venus",
+            "Sextil Merkur Venus",
+            "Konjunktion Mond Merkur"
+          ],
+          "weight": 3,
+          "label": "Feinstofflicher Aspekt"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Quadrat Mars Merkur"
+          ],
+          "weight": -2,
+          "label": "Quadrat Mars Merkur"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Luft",
+            "Wasser"
+          ],
+          "weight": 1,
+          "label": "Element Luft/Wasser"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waxing",
+            "full"
+          ],
+          "weight": 1,
+          "label": "Zun./Vollmond"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "night",
+            "twilight"
+          ],
+          "weight": 2,
+          "label": "Nacht/Dämmerung"
+        },
+        {
+          "kind": "event",
+          "match": [
+            "typ:Komet"
+          ],
+          "weight": 2,
+          "label": "Ereignis: Komet (symbolischer Bonus)"
+        }
+      ]
+    },
+    {
+      "name": "Elementarmagie: Feuer",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Sonne",
+            "Mars"
+          ],
+          "weight": 2,
+          "label": "Stunde Sonne/Mars"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mond"
+          ],
+          "weight": -1,
+          "label": "Stunde Mond"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Konjunktion Sonne Mars",
+            "Trigon Sonne Jupiter",
+            "Sextil Mars Jupiter"
+          ],
+          "weight": 3,
+          "label": "Feuer-Aspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Feuer"
+          ],
+          "weight": 2,
+          "label": "Sonne in Feuer"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Wasser"
+          ],
+          "weight": -2,
+          "label": "Sonne in Wasser"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "day"
+          ],
+          "weight": 1,
+          "label": "Tag"
+        }
+      ]
+    },
+    {
+      "name": "Elementarmagie: Wasser",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mond",
+            "Venus"
+          ],
+          "weight": 2,
+          "label": "Stunde Mond/Venus"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Mars"
+          ],
+          "weight": -1,
+          "label": "Stunde Mars"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Trigon Mond Venus",
+            "Konjunktion Mond Venus",
+            "Sextil Venus Neptun"
+          ],
+          "weight": 3,
+          "label": "Wasser-/Mond-Venus-Aspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Wasser"
+          ],
+          "weight": 2,
+          "label": "Sonne in Wasser"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Feuer"
+          ],
+          "weight": -2,
+          "label": "Sonne in Feuer"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "night",
+            "twilight"
+          ],
+          "weight": 1,
+          "label": "Nacht/Dämmerung"
+        }
+      ]
+    },
+    {
+      "name": "Elementarmagie: Luft",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Merkur",
+            "Jupiter"
+          ],
+          "weight": 2,
+          "label": "Stunde Merkur/Jupiter"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Saturn"
+          ],
+          "weight": -1,
+          "label": "Stunde Saturn"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Sextil Merkur Jupiter",
+            "Trigon Merkur Venus",
+            "Konjunktion Merkur Jupiter"
+          ],
+          "weight": 3,
+          "label": "Luft-/Geistesaspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Luft"
+          ],
+          "weight": 2,
+          "label": "Sonne in Luft"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Erde"
+          ],
+          "weight": -1,
+          "label": "Sonne in Erde"
+        },
+        {
+          "kind": "time",
+          "match": [
+            "day",
+            "twilight"
+          ],
+          "weight": 1,
+          "label": "Tag/Dämmerung"
+        }
+      ]
+    },
+    {
+      "name": "Elementarmagie: Erde",
+      "minGoodScore": 3,
+      "factors": [
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Saturn",
+            "Venus"
+          ],
+          "weight": 2,
+          "label": "Stunde Saturn/Venus"
+        },
+        {
+          "kind": "hourPlanet",
+          "match": [
+            "Merkur"
+          ],
+          "weight": -1,
+          "label": "Stunde Merkur"
+        },
+        {
+          "kind": "planetAspect",
+          "match": [
+            "Trigon Saturn Venus",
+            "Konjunktion Saturn Venus",
+            "Sextil Saturn Mond"
+          ],
+          "weight": 3,
+          "label": "Erd-/Stabilitätsaspekt"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Erde"
+          ],
+          "weight": 2,
+          "label": "Sonne in Erde"
+        },
+        {
+          "kind": "element",
+          "match": [
+            "Luft"
+          ],
+          "weight": -1,
+          "label": "Sonne in Luft"
+        },
+        {
+          "kind": "moon",
+          "match": [
+            "waxing",
+            "waning"
+          ],
+          "weight": 1,
+          "label": "Zun./Abn. Mond"
+        }
+      ]
+    }
+  ]
+}

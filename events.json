@@ -1,0 +1,34 @@
+{
+  "updated": "2026-12-26",
+  "status": "Experimentell",
+  "items": [
+    {
+      "typ": "Finsternis",
+      "titel": "Mondfinsternis Test",
+      "wiederkehrend": "jaehrlich",
+      "datum": "2027-01-01",
+      "vermerk": ""
+    },
+    {
+      "typ": "Komet",
+      "titel": "Beispiel-Komet im Perihel",
+      "von": "2026-12-20",
+      "bis": "2026-12-20",
+      "vermerk": "Experimentell"
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Silvester / Jahreswechsel",
+      "wiederkehrend": "jaehrlich",
+      "datum": "12-31",
+      "vermerk": "Kalender"
+    },
+    {
+      "typ": "Merktag",
+      "titel": "Geburtstag des Magus",
+      "wiederkehrend": "jaehrlich",
+      "datum": "08-26",
+      "vermerk": "Persönlich"
+    }
+  ]
+}
