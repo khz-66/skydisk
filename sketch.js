@@ -11259,8 +11259,9 @@ function getLayoutMetrics(state, nowForLayout) {
   const discBottom = cy + outerSymbolR + 18;
 
   // 3. Sektionen unterhalb der Scheibe
-  const playbackControlsY = discBottom + 10;
-  let y = discBottom + 90;
+  // Freiraum unter der Scheibe fuer die Planetensymbole und Bedienelemente.
+  const playbackControlsY = discBottom + 0;
+  let y = discBottom + 80;
   const sections = {};
 
   const wrappedSections = {};

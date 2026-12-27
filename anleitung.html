@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+  
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  
+  <title>Skydisk Anleitung</title>
+  
+  <style>
+    :root{color-scheme:dark}
+    body{margin:0;padding:18px 22px;background:#111a29;color:#e8edf6;font:15px/1.55 system-ui}
+    h3{color:#9bd8ee;margin:20px 0 7px}
+    h4{color:#b6d2e9}
+    nav a{display:inline-block;margin:3px 12px 3px 0;color:#a7dfff}
+    pre{background:#08111d;border:1px solid #35485f;border-radius:6px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 monospace}
+    code{color:#c7e7ff}
+    button{border:1px solid #8aa6be;background:#233e58;color:white;border-radius:7px;padding:8px 12px;cursor:pointer}@media print{:root{color-scheme:light}                                                                                                                                                                                                                                                                                                                                                                                                            body{background:white;color:black}nav,button{display:none}h3,h4,code{color:black}pre{background:#f5f5f5;color:black;border-color:#bbb}}
+  </style>
+</head>
+  
+<body>
+  <!--
+  <button type="button" onclick="window.print()">🖨 Drucken</button>
+  -->
+  
+  <nav>
+    <a href="#sky-general">Bedienung</a>
+    <a href="#sky-events">events.json</a>
+    <a href="#sky-magic">magie-regeln.json</a>
+  </nav>
+
+  <h3 id="sky-general">1. Bedienung</h3>
+  <p>
+    Datum, Uhrzeit und Standort einstellen oder GPS verwenden. 
+    Mit Live zur aktuellen Zeit, mit Play den Zeitverlauf simulieren. 
+    Unter Magie eine Operation und einen Suchzeitraum wählen, dann Suchen antippen.
+  </p>
+
+  <h3 id="sky-events">2. events.json</h3>
+  <p>
+    Die Liste <code>items</code> enthält Ereignisse. <code>typ</code> ist die Kategorie, <code>titel</code> der Name und <code>vermerk</code> der Zusatz. ● bedeutet aktiv, ○ inaktiv.
+  </p>
+  
+<pre>{
+  "typ": "Merktag",
+  "titel": "Geburtstag des Magus",
+  "wiederkehrend": "jaehrlich",
+  "datum": "08-26",
+  "vermerk": "Persönlich"
+}</pre>
+  
+<p>
+  Einmalig: <code>"datum": "2027-03-21"</code>. Jährlich: <code>"wiederkehrend": "jaehrlich"</code> mit <code>"datum": "03-21"</code>. Zeitraum: <code>"von": "2027-03-20"</code>, <code>"bis": "2027-03-23"</code>. Neue Objekte im Array <code>items</code> durch Kommas trennen.
+</p>
+
+  <h3 id="sky-magic">3. magie-regeln.json</h3>
+  <p>
+    <code>operations</code> enthält die Operationen. <code>name</code> ist der Name, <code>minGoodScore</code> die Mindestpunktzahl, <code>factors</code> die Bedingungen. <code>weight</code> vergibt positive oder negative Punkte; <code>label</code> beschreibt den Faktor.
+  </p>
+  
+<pre>{
+  "name": "Mantik",
+  "minGoodScore": 3,
+  "factors": [{
+    "kind": "hourPlanet",
+    "match": ["Mond", "Merkur", "Jupiter"],
+    "weight": 2,
+    "label": "Günstige Planetenstunde"
+  }]
+}</pre>
+  
+<ul><li><code>hourPlanet</code>: Planetenstunde</li><li><code>planetAspect</code>: z. B. Trigon Mond Merkur; Planetenreihenfolge egal</li><li><code>moon</code>: waxing (zunehmend), waning (abnehmend), full (Vollmond), new (Neumond)</li><li><code>time</code>: day (Tag), night (Nacht), twilight (Dämmerung)</li><li><code>element</code>: Feuer, Wasser, Luft, Erde</li></ul>
+
+  <h3>4. Bearbeitung</h3>
+  <p>
+    Vorher Sicherungskopie erstellen. Texte in doppelte Anführungszeichen setzen, Kommas nur zwischen Einträgen verwenden und alle Klammern schließen. Speichern und Skydisk neu laden. Die Bewertungen sind traditionelle/experimentelle astrologische Einschätzungen, kein wissenschaftlicher Wirksamkeitsnachweis.
+  </p>
+
+</body>
+</html>
