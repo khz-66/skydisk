@@ -11411,7 +11411,7 @@ function getSolarLightStyle(now, state) {
   };
 }
 
-function drawMoonPhaseDisc(x, y, rad, elongationDeg, patinaColor) {
+function drawMoonPhaseDisc(x, y, rad, elongationDeg, patinaColor, isDay = false) {
   const norm = ((elongationDeg % 360) + 360) % 360;
   const waxing = norm < 180;
   const lightCol = [234, 240, 248];
@@ -11443,6 +11443,13 @@ function drawMoonPhaseDisc(x, y, rad, elongationDeg, patinaColor) {
       fill(lightCol[0], lightCol[1], lightCol[2], 250);
     }
     ellipse(0, 0, max(1, termWidth), rad * 2);
+  }
+
+  // Tagsueber ein dezenter blaeulicher Schleier ueber der gesamten Mondscheibe.
+  if (isDay) {
+    noStroke();
+    fill(105, 165, 225, 120);
+    circle(0, 0, rad * 2);
   }
 
   drawingContext.restore();
@@ -11673,7 +11680,7 @@ function drawDiscLayer(cx, cy, r, state, now) {
     circle(moonX, moonY, moonR * 2.25);
   }
 
-  drawMoonPhaseDisc(moonX, moonY, moonR, state.moonElongation, patina);
+  drawMoonPhaseDisc(moonX, moonY, moonR, state.moonElongation, patina, isDay);
 
   motiveHitboxes.push({ id: "moon", x: cx + moonX, y: cy + moonY, hitR: r * 0.24 });
 
