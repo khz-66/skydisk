@@ -1,4 +1,8 @@
 let scheibeImg = null;
+let showOuterZodiacSymbols = false; // Antippen des aeusseren Sternbildrings
+const outerZodiacNamesVisible = new Set(); // Namen einzeln ein-/ausblenden
+let outerZodiacPress = null;
+const OUTER_ZODIAC_LONG_PRESS_MS = 650;
 let cachedEvents = {
   updated: "lokaler Fallback",
   status: "Experimentell",
@@ -11035,6 +11039,14 @@ function handleCanvasPressAt(px, py) {
 
   lastClickPos = { x: px, y: py };
 
+  // Eigene Trefferzone ausserhalb der Planeten-Symbole.
+  const ringDistance = dist(px, py, discGeom.cx, discGeom.cy);
+  const outerRadius = getOuterZodiacRadius(discGeom.ringR);
+  if (abs(ringDistance - outerRadius) < 24) {
+    // Kurze und lange Beruehrungen werden von den Pointer-Events unterschieden.
+    return;
+  }
+
   for (const box of symbolHitboxes) {
     if (dist(px, py, box.x, box.y) <= box.hitR + 10) {
       selectedBodyName = (selectedBodyName === box.name) ? null : box.name;
@@ -11087,6 +11099,7 @@ function setup() {
   const vw = document.documentElement.clientWidth || windowWidth;
   const cnv = createCanvas(vw, getCanvasHeight());
   applyScrollablePageStyle(cnv);
+  setupOuterZodiacLongPress(cnv);
   textFont("sans-serif");
   dailyCardMap = buildDailyCardMap(null);
   setupDateTimeControls();
@@ -11254,7 +11267,7 @@ function getLayoutMetrics(state, nowForLayout) {
     ? max(68, min(vw * 0.24, 138))
     : max(95, min(vw * 0.17, 178));
   const ringR = radius * 1.12;
-  const outerSymbolR = ringR + 42;
+  const outerSymbolR = max(ringR + 42, getOuterZodiacRadius(ringR) + 24);
   const cy = headerBottom + outerSymbolR + 14;
   const discBottom = cy + outerSymbolR + 18;
 
@@ -11363,6 +11376,7 @@ function draw() {
 
   drawDiscLayer(layout.cx, layout.cy, layout.radius, state, now);
   drawOverlays(layout.cx, layout.cy, layout.radius, layout.ringR, state, now);
+  drawOuterZodiac(layout.cx, layout.cy, layout.ringR);
   drawHUD(state, now, layout);
   drawPopups(state, now);
 }
@@ -11695,8 +11709,8 @@ const edgeFlickerAlpha =
   motiveHitboxes.push({ id: "moon", x: cx + moonX, y: cy + moonY, hitR: r * 0.24 });
 
   const signIdx = floor((((state.sunLon % 360) + 360) % 360) / 30);
-  const signName = ZODIAC[signIdx];
-  const signSym = ZODIAC_SYMS[signIdx];
+  const signName = zodiacConstellationAtLongitude(state.sunLon);
+  const signSym = (OUTER_ZODIAC.find(item => item[0] === signName) || [null, ""])[1];
   const constX = r * 0.02;
   const constY = -r * 0.50;
   const constW = r * 0.58;
@@ -11728,6 +11742,183 @@ const edgeFlickerAlpha =
     arc(0, 0, r * 2.04, r * 2.04, PI * 0.25, PI * 0.75);
   }
 
+  pop();
+}
+
+// Astronomischer Tierkreis: 13 IAU-Sternbildregionen statt 12 gleich grosser Zeichen.
+// Feste Mittelpunkte aus den IAU-Ekliptikgrenzen fuer 2026 (gerundet auf 0.01 Grad).
+// Die Sternfiguren sind bewusst schematische Miniaturen, keine Sternkartenprojektion.
+const OUTER_ZODIAC = [
+  ["Fische", "♓", 10.54], ["Widder", "♈", 41.425], ["Stier", "♉", 72.15],
+  ["Zwillinge", "♊", 104.435], ["Krebs", "♋", 128.385], ["Löwe", "♌", 156.32],
+  ["Jungfrau", "♍", 196.21], ["Waage", "♎", 229.815],
+  ["Skorpion", "♏", 244.73], ["Schlangenträger", "⛎", 257.32],
+  ["Schütze", "♐", 283.32], ["Steinbock", "♑", 313.94],
+  ["Wassermann", "♒", 339.94]
+];
+// Ekliptische Eintrittslaengen der Sonne an den IAU-Sternbildgrenzen, Bezugsjahr 2026.
+// Nicht die 12 astrologischen 30-Grad-Grenzen. Keine zeitabhaengige Neuberechnung.
+const ZODIAC_IAU_BOUNDS_2026 = [
+  ["Widder", 29.06], ["Stier", 53.79], ["Zwillinge", 90.51],
+  ["Krebs", 118.36], ["Löwe", 138.41], ["Jungfrau", 174.23],
+  ["Waage", 218.19], ["Skorpion", 241.44],
+  ["Schlangenträger", 248.02], ["Schütze", 266.62],
+  ["Steinbock", 300.02], ["Wassermann", 327.86], ["Fische", 352.02]
+];
+function zodiacConstellationAtLongitude(lon) {
+  const angle = ((lon % 360) + 360) % 360;
+  for (let i = ZODIAC_IAU_BOUNDS_2026.length - 1; i >= 0; i--) {
+    if (angle >= ZODIAC_IAU_BOUNDS_2026[i][1]) return ZODIAC_IAU_BOUNDS_2026[i][0];
+  }
+  return "Fische";
+}
+const OPHIUCHUS_STARS = {
+  stars: [[-0.35, -0.32], [0.27, -0.34], [0.44, -0.06], [0.18, 0.31], [-0.22, 0.34], [-0.43, 0.01], [0, -0.03]],
+  edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 6], [6, 3]]
+};
+function getOuterZodiacRadius(ringR) {
+  // Auf schmalen Bildschirmen bleibt der Ring innerhalb der Zeichenflaeche.
+  return min(ringR + 65, width * 0.5 - 19);
+}
+// Ermittelt das naechste Sternbild anhand der angezeigten Ringposition.
+function outerZodiacHit(px, py) {
+  const orbit = getOuterZodiacRadius(discGeom.ringR);
+  const radius = dist(px, py, discGeom.cx, discGeom.cy);
+  if (abs(radius - orbit) > 25) return null;
+  let nearest = null, best = Infinity;
+  for (const [name, , longitude] of OUTER_ZODIAC) {
+    const a = radians(longitude - 90);
+    const x = discGeom.cx + cos(a) * orbit;
+    const y = discGeom.cy + sin(a) * orbit;
+    const d = dist(px, py, x, y);
+    if (d < best) { best = d; nearest = name; }
+  }
+  return { name: best <= 30 ? nearest : null };
+}
+function setupOuterZodiacLongPress(cnv) {
+  const el = cnv.elt;
+  const position = ev => {
+    const rect = el.getBoundingClientRect();
+    return { x: (ev.clientX - rect.left) * width / rect.width,
+             y: (ev.clientY - rect.top) * height / rect.height };
+  };
+  const clearPress = () => {
+    if (outerZodiacPress?.timer) clearTimeout(outerZodiacPress.timer);
+    outerZodiacPress = null;
+  };
+  el.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || outerZodiacPress) return;
+    const p = position(ev);
+    const hit = outerZodiacHit(p.x, p.y);
+    if (!hit) return;
+    ev.preventDefault();
+    const press = { id: ev.pointerId, x: p.x, y: p.y, name: hit.name,
+                    fired: false, canceled: false, timer: null };
+    outerZodiacPress = press;
+    if (hit.name) {
+      press.timer = setTimeout(() => {
+        if (outerZodiacPress !== press || press.canceled) return;
+        if (outerZodiacNamesVisible.has(hit.name)) outerZodiacNamesVisible.delete(hit.name);
+        else outerZodiacNamesVisible.add(hit.name);
+        press.fired = true;
+      }, OUTER_ZODIAC_LONG_PRESS_MS);
+    }
+    try { el.setPointerCapture(ev.pointerId); } catch (_) {}
+  });
+  el.addEventListener("pointermove", ev => {
+    const press = outerZodiacPress;
+    if (!press || ev.pointerId !== press.id) return;
+    const p = position(ev);
+    if (dist(p.x, p.y, press.x, press.y) > 16) {
+      press.canceled = true;
+      if (press.timer) clearTimeout(press.timer);
+    }
+  });
+  el.addEventListener("pointerup", ev => {
+    const press = outerZodiacPress;
+    if (!press || ev.pointerId !== press.id) return;
+    if (!press.fired && !press.canceled) showOuterZodiacSymbols = !showOuterZodiacSymbols;
+    clearPress();
+  });
+  el.addEventListener("pointercancel", clearPress);
+  el.addEventListener("contextmenu", ev => {
+    const p = position(ev);
+    if (outerZodiacHit(p.x, p.y)) ev.preventDefault();
+  });
+}
+
+function drawOuterZodiac(cx, cy, ringR) {
+  const orbit = getOuterZodiacRadius(ringR);
+  const size = width < 420 ? 40 : (width < 60 ? 15 : 80);
+  push();
+  translate(cx, cy);
+  // Segmentmarkierungen zeigen die ungleichen IAU-Winkelbereiche.
+  const boundaryR = orbit - (width < 420 ? 19 : 24);
+  noFill();
+  strokeWeight(1);
+  for (let i = 0; i < ZODIAC_IAU_BOUNDS_2026.length; i++) {
+    const start = ZODIAC_IAU_BOUNDS_2026[i][1];
+    const end = i === ZODIAC_IAU_BOUNDS_2026.length - 1
+      ? ZODIAC_IAU_BOUNDS_2026[0][1] + 360
+      : ZODIAC_IAU_BOUNDS_2026[i + 1][1];
+    stroke(143, 166, 185, 65);
+    beginShape();
+    for (let a = start; a <= end; a += 2) {
+      vertex(cos(radians(a - 90)) * boundaryR, sin(radians(a - 90)) * boundaryR);
+    }
+    vertex(cos(radians(end - 90)) * boundaryR, sin(radians(end - 90)) * boundaryR);
+    endShape();
+    stroke(188, 207, 219, 120);
+    const t = radians(start - 90);
+    line(cos(t) * (boundaryR - 4), sin(t) * (boundaryR - 4),
+         cos(t) * (boundaryR + 4), sin(t) * (boundaryR + 4));
+  }
+  for (const [name, symbol, longitude] of OUTER_ZODIAC) {
+    const angle = radians(longitude - 90);
+    const x = cos(angle) * orbit, y = sin(angle) * orbit;
+    const spec = name === "Schlangenträger" ? OPHIUCHUS_STARS : ZODIAC_CONSTELLATIONS[name];
+    if (!spec) continue;
+    push();
+    translate(x, y);
+    // Sterne und Verbindungslinien dezent; immer sichtbar.
+    stroke(171, 191, 206, 105);
+    strokeWeight(0.9);
+    for (const [a, b] of spec.edges) {
+      const p = spec.stars[a], q = spec.stars[b];
+      if (p && q) line(p[0] * size, p[1] * size, q[0] * size, q[1] * size);
+    }
+    noStroke();
+    fill(203, 219, 231, 150);
+    for (const [sx, sy] of spec.stars) circle(sx * size, sy * size, 2.5);
+    if (showOuterZodiacSymbols) {
+      // Dunkler Untergrund trennt die deutlichere Glyphe von der Sternfigur.
+      fill(11, 15, 23, 212);
+      circle(0, 0, width < 420 ? 19 : 24);
+      fill(248, 215, 132, 180);
+      textAlign(CENTER, CENTER);
+      textSize(width < 420 ? 25 : 35);
+      text(symbol, 0, -1);
+    }
+    pop();
+  }
+  // Beschriftungen ueber allen Sternbildern zeichnen, nur fuer aktivierte Namen.
+  for (const [name, , longitude] of OUTER_ZODIAC) {
+    if (!outerZodiacNamesVisible.has(name)) continue;
+    const a = radians(longitude - 90);
+    const labelR = orbit - (width < 420 ? 37 : 47);
+    const x = cos(a) * labelR, y = sin(a) * labelR;
+    push();
+    textAlign(CENTER, CENTER);
+    textSize(width < 420 ? 12 : 14);
+    const labelW = textWidth(name) + 14;
+    noStroke();
+    fill(11, 15, 23, 235);
+    rectMode(CENTER);
+    rect(x, y, labelW, 22, 5);
+    fill(255, 228, 165, 250);
+    text(name, x, y - 1);
+    pop();
+  }
   pop();
 }
 
@@ -11898,7 +12089,7 @@ function drawPopups(state, now) {
     const oppSym = isNorth ? "☋" : "☊";
     const oppLon = isNorth ? southLon : northLon;
 
-    const titleText = `${sym} ${label} · ${degreeToZodiac(lon)}`;
+    const titleText = `${sym} ${label} · astrolog. ${degreeToZodiac(lon)}`;
     const subText = `Gegenknoten ${oppSym}: ${degreeToZodiac(oppLon)}`;
 
     textSize(14);
@@ -11945,14 +12136,16 @@ function drawPopups(state, now) {
         ? myConstellations.join(", ")
         : "kein aktiver Aspekt";
 
-      const titleText = `${bodyObj.sym} ${bodyObj.name} · ${degreeToZodiac(bodyObj.lon)}`;
+      const titleText = `${bodyObj.sym} ${bodyObj.name} · astrolog. ${degreeToZodiac(bodyObj.lon)}`;
+      const astroRegion = bodyObj.name === "Sonne"
+        ? `Astronomisch: ${zodiacConstellationAtLongitude(bodyObj.lon)} (IAU 2026)` : null;
       textSize(14);
       const w1 = textWidth(titleText);
       textSize(12.5);
       const w2 = textWidth(constellationLine);
 
       const badgeW = min(width - 32, max(200, max(w1, w2) + 28));
-      const badgeH = 52;
+      const badgeH = astroRegion ? 70 : 52;
       const bx = constrain(clickAnchor.x - badgeW * 0.5, 16, width - badgeW - 16);
       const by = constrain(clickAnchor.y - badgeH - 14, topBarHeight + 10, height - badgeH - 16);
 
@@ -11970,6 +12163,7 @@ function drawPopups(state, now) {
       fill(232, 238, 245);
       textSize(12.5);
       text(constellationLine, bx + 12, by + 39);
+      if (astroRegion) text(astroRegion, bx + 12, by + 57);
       pop();
     }
   }
@@ -12055,7 +12249,7 @@ function getMotiveDetails(id, state, now) {
   if (id === "ship") {
     const posPct = round(map(sin(radians(state.sunLon)), -1, 1, 0, 100));
     const lines = [
-      `SONNENSCHIFF · ${degreeToZodiac(state.sunLon)}`,
+      `SONNENSCHIFF · astrolog. ${degreeToZodiac(state.sunLon)}`,
       `Position: ${posPct}% (0% = Winter links, 100% = Sommer rechts)`
     ];
     const quarterNotice = getQuarterDayNotice(now);
@@ -12066,7 +12260,7 @@ function getMotiveDetails(id, state, now) {
   }
   if (id === "sun") {
     return [
-      `SONNE (${solarStyle.label}) · ${degreeToZodiac(sunBody ? sunBody.lon : state.sunLon)}`,
+      `SONNE (${solarStyle.label}) · astrolog. ${degreeToZodiac(sunBody ? sunBody.lon : state.sunLon)}`,
       `Auf-/Untergang: ${formatTime(state.sunrise)} / ${formatTime(state.sunset)}`,
       `Wahrer Mittag: ${formatTime(state.trueNoon)} · Wahre Mitternacht: ${formatTime(state.trueMidnight)}`
     ];
@@ -12074,8 +12268,8 @@ function getMotiveDetails(id, state, now) {
   if (id === "moon") {
     return [
       `MOND · ${state.moonPhaseName} (${state.moonElongation.toFixed(0)}°)`,
-      `Position: ${degreeToZodiac(moonBody ? moonBody.lon : 118)} · Auf-/Untergang: ${formatTime(state.moonrise)} / ${formatTime(state.moonset)}`,
-      `Knoten: ☊ ${degreeToZodiac(state.northNodeLon)} / ☋ ${degreeToZodiac((state.northNodeLon + 180) % 360)}`
+      `Position: astrolog. ${degreeToZodiac(moonBody ? moonBody.lon : 118)} · Auf-/Untergang: ${formatTime(state.moonrise)} / ${formatTime(state.moonset)}`,
+      `Knoten: ☊ astrolog. ${degreeToZodiac(state.northNodeLon)} / ☋ astrolog. ${degreeToZodiac((state.northNodeLon + 180) % 360)}`
     ];
   }
   if (id === "horizon") {
@@ -12092,7 +12286,7 @@ function getMotiveDetails(id, state, now) {
   const signSym = ZODIAC_SYMS[signIdx];
   return [
     `SONNENZEICHEN: ${signName.toUpperCase()} (${signSym})`,
-    `Sonnenstand: ${degreeToZodiac(state.sunLon)}`,
+    `Sonnenstand: astrolog. ${degreeToZodiac(state.sunLon)}`,
     `Aspekte: ${state.aspects.length > 0 ? state.aspects.length : "keine"} · Cache-Ereignis: ${hasActiveEvent ? "aktiv" : "kein Signal"}`
   ];
 }
