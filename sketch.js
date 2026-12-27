@@ -11404,8 +11404,8 @@ function getSolarLightStyle(now, state) {
 
   return {
     label: "Nacht",
-    fillCol: [148, 128, 72],
-    alpha: 135,
+    fillCol: [190, 160, 85],
+    alpha: 190,
     haloCol: [110, 130, 185],
     haloAlpha: 28
   };
@@ -11445,10 +11445,9 @@ function drawMoonPhaseDisc(x, y, rad, elongationDeg, patinaColor, isDay = false)
     ellipse(0, 0, max(1, termWidth), rad * 2);
   }
 
-  // Tagsueber ein dezenter blaeulicher Schleier ueber der gesamten Mondscheibe.
   if (isDay) {
     noStroke();
-    fill(105, 165, 225, 120);
+    fill(105, 165, 225, 200);
     circle(0, 0, rad * 2);
   }
 
@@ -11564,7 +11563,10 @@ function drawDiscLayer(cx, cy, r, state, now) {
 
   const isActiveDate = !customDateTime && simOffsetMinutes === 0;
   const edgeFlickerWave = 0.5 + 0.5 * sin(frameCount * 0.09) * cos(frameCount * 0.19);
-  const edgeFlickerAlpha = isActiveDate ? 42 + 68 * edgeFlickerWave : 0;
+const edgeFlickerAlpha =
+  40 + 215 * abs(sin(frameCount * 0.1));
+
+
 
   const mod90 = ((state.sunLon % 90) + 90) % 90;
   const distToCardinal = min(mod90, 90 - mod90);
@@ -11660,12 +11662,19 @@ function drawDiscLayer(cx, cy, r, state, now) {
   noStroke();
   circle(sunX, sunY, sunR * 2);
 
-  if (isActiveDate) {
-    noFill();
-    stroke(255, 240, 165, edgeFlickerAlpha);
-    strokeWeight(max(1.8, r * 0.032));
-    circle(sunX, sunY, sunR * 2 + max(1.8, r * 0.032));
-  }
+  if (isActiveDate || !isDay) {
+  noFill();
+
+  const flicker = isDay
+    ? edgeFlickerAlpha
+    : 30 + 30 * abs(sin(frameCount * 0.12));
+
+  stroke(255, 240, 165, flicker);
+  strokeWeight(max(1.8, r * 0.032));
+
+  circle(sunX, sunY, sunR * 2 + max(1.8, r * 0.032));
+}
+
 
   motiveHitboxes.push({ id: "sun", x: cx + sunX, y: cy + sunY, hitR: r * 0.24 });
 
@@ -11746,8 +11755,8 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
   translate(cx, cy);
 
   noFill();
-  stroke(120, 145, 175, 95);
-  strokeWeight(1.2);
+  stroke(120, 145, 175, 200);
+  strokeWeight(0.8);
   circle(0, 0, ringR * 2);
 
   for (const asp of state.aspects.slice(0, 5)) {
@@ -11764,15 +11773,15 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
     stroke(cr, cg, cb, alpha);
 
     if (asp.style === "conj") {
-      strokeWeight(involvesSelected ? 3.4 : 2.5);
-      circle(0, 0, ringR * 2 + 6);
+      strokeWeight(0.8);
+      circle(0, 0, ringR * 2);
     } else if (asp.style === "hard") {
-      strokeWeight(involvesSelected ? 2.4 : 1.5);
+      strokeWeight(involvesSelected ? 4.8 : 3.0);
       setLineDash([5, 5]);
       line(p1.x, p1.y, p2.x, p2.y);
       setLineDash([]);
     } else {
-      strokeWeight(involvesSelected ? 2.4 : 1.4);
+      strokeWeight(involvesSelected ? 4.8 : 2.8);
       line(p1.x, p1.y, p2.x, p2.y);
     }
   }
