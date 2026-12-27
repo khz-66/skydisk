@@ -10449,60 +10449,35 @@ function findOptimalOperationTime(startDate, operationName, horizonDays = 30, st
   return best;
 }
 
+// Suchmodus: "Stunde" sucht nur die nächste Stunde des gewählten Planeten.
+// "Beliebig" sucht den nächsten Aspekt mit diesem Planeten, unabhängig
+// vom Herrscher der Planetenstunde. Benannte Aspekte filtern zusätzlich den Typ.
 function findPlanetAspectTime(startDate, planetName, aspectName, horizonDays = 30, stepMinutes = 30) {
   if (!ephemerisReady) return null;
   const stepMs = stepMinutes * 60000;
-  const maxSteps = floor((horizonDays * 24 * 60) / stepMinutes);
+  const maxSteps = Math.floor((horizonDays * 24 * 60) / stepMinutes);
   const baseMs = startDate.getTime();
-  const wantAspect = aspectName && aspectName !== "Beliebig";
-
-  let bestExact = null;
-  let bestAspectFallback = null; // nicht zurückgeben: fremde Planetenaspekte sind keine Treffer
+  const hourOnly = aspectName === "Stunde";
+  const anyAspect = aspectName === "Beliebig";
 
   for (let i = 1; i <= maxSteps; i++) {
     const candidate = new Date(baseMs + i * stepMs);
     const st = computeSkyState(candidate, activeLocation);
-    if (st.hourPlanet !== planetName) continue;
-
-    if (!wantAspect) {
-      return {
-        date: candidate,
-        state: st,
-        matchedAspect: null,
-        fallbackUsed: false
-      };
+    if (hourOnly) {
+      if (st.hourPlanet === planetName) {
+        return { date: candidate, state: st, matchedAspect: null, mode: "Stunde" };
+      }
+      continue;
     }
-
-    const matchingAspects = st.aspects.filter(a => a.name === aspectName);
-    if (matchingAspects.length === 0) continue;
-
-    const withPlanet = matchingAspects.find(
-      a => a.nameA === planetName || a.nameB === planetName
+    const match = (st.aspects || []).find(a =>
+      (a.nameA === planetName || a.nameB === planetName) &&
+      (anyAspect || a.name === aspectName)
     );
-
-    if (withPlanet) {
-      if (!bestExact || withPlanet.orbDiff < bestExact.matchedAspect.orbDiff) {
-        bestExact = {
-          date: candidate,
-          state: st,
-          matchedAspect: withPlanet,
-          fallbackUsed: false
-        };
-      }
-    } else {
-      const tightest = matchingAspects[0];
-      if (!bestAspectFallback || tightest.orbDiff < bestAspectFallback.matchedAspect.orbDiff) {
-        bestAspectFallback = {
-          date: candidate,
-          state: st,
-          matchedAspect: tightest,
-          fallbackUsed: true
-        };
-      }
+    if (match) {
+      return { date: candidate, state: st, matchedAspect: match, mode: "Aspekt" };
     }
   }
-
-  return bestExact;
+  return null;
 }
 
 function getSelectedHorizonDays() {
@@ -10552,20 +10527,18 @@ function runPlanetAspectScan() {
 
   if (hit) {
     jumpToDateTime(hit.date);
-    const hourSummary = `${hit.state.hourLabel} (${hit.state.hourPlanet})`;
     const dateSummary = `${formatDateDE(hit.date)} ${formatTime(hit.date)}`;
-    if (hit.matchedAspect) {
-      const a = hit.matchedAspect;
-      const pairNote = hit.fallbackUsed
-        ? ` · Aspekt ${a.name} (${a.nameA}/${a.nameB})`
-        : ` · ${a.symA} ${a.nameA} ${a.sym} ${a.symB} ${a.nameB}`;
-      scanStatusText = `Treffer: ${hourSummary} am ${dateSummary}${pairNote}`;
+    if (hit.mode === "Stunde") {
+      scanStatusText = `Nächste Planetenstunde ${chosenPlanet}: ${hit.state.hourLabel} am ${dateSummary}`;
     } else {
-      scanStatusText = `Treffer: ${hourSummary} am ${dateSummary}`;
+      const a = hit.matchedAspect;
+      scanStatusText = `Nächster Aspekt ${chosenPlanet}: ${a.symA} ${a.nameA} ${a.sym} ${a.symB} ${a.nameB} (${a.name}) am ${dateSummary}`;
     }
   } else {
-    const aspectNote = chosenAspect !== "Beliebig" ? ` + ${chosenAspect}` : "";
-    scanStatusText = `Kein Treffer (${horizonDays}d) für Stunde ${chosenPlanet}${aspectNote}`;
+    const target = chosenAspect === "Stunde"
+      ? `Planetenstunde ${chosenPlanet}`
+      : `Aspekt ${chosenPlanet}${chosenAspect === "Beliebig" ? "" : ` (${chosenAspect})`}`;
+    scanStatusText = `Kein Treffer (${horizonDays}d) für ${target}`;
   }
 }
 
@@ -10984,6 +10957,7 @@ function setupDateTimeControls() {
 
   aspectSelect = createSelect();
   aspectSelect.option("Aspekt: Beliebig", "Beliebig");
+  aspectSelect.option("Stunde: nächste Planetenstunde", "Stunde");
   for (const asp of ASPECT_TYPES) {
     aspectSelect.option(`${asp.sym} ${asp.name}`, asp.name);
   }
@@ -11230,6 +11204,31 @@ function computeTarotStripMetrics(contentW) {
   };
 }
 
+function hudWrappedRows(state, section) {
+  if (section === "planetHour") return [
+    `Tag: ${state.dayPlanet} (${state.weekdayShort})`,
+    `Stunde: ${state.hourLabel} · Herrscher ${state.hourPlanet} (${state.hourRemainingMin} Min. verbleibend)`
+  ];
+  if (section === "sunMoon") return [
+    `Sonne: Aufgang ${formatTime(state.sunrise)} · Untergang ${formatTime(state.sunset)}`,
+    `Mond: Aufgang ${formatTime(state.moonrise)} · Untergang ${formatTime(state.moonset)} · ${state.moonPhaseName} (${state.moonElongation.toFixed(0)}°)`
+  ];
+  if (section === "nodeAspects") return [
+    `Mondknoten: ☊ ${degreeToZodiac(state.northNodeLon)} / ☋ ${degreeToZodiac((state.northNodeLon + 180) % 360)}`
+  ];
+  if (section === "aspectsList") return state.aspects.length ? state.aspects.map(a =>
+    `${a.symA} ${a.nameA} ${a.sym} ${a.symB} ${a.nameB} (${a.name}, Orb ${a.orbDiff.toFixed(1)}°)`
+  ) : ["Keine aktiven Aspekte im Fenster"];
+  return [];
+}
+function hudRowLines(state, section, maxW, fs) {
+  return hudWrappedRows(state, section).map(row => wrapTextLines(row, maxW, fs));
+}
+function drawHudWrappedRows(rows, x, y, lineH) {
+  let line = 0;
+  for (const row of rows) for (const part of row) text(part, x, y + lineH * line++);
+}
+
 function getLayoutMetrics(state, nowForLayout) {
   const vw = width;
   const isCompact = vw < 760;
@@ -11243,7 +11242,10 @@ function getLayoutMetrics(state, nowForLayout) {
 
   // 1. Kopfzeile
   const headerTop = topBarHeight + 16;
-  const headerLinesCount = 2 + statusLines.length;
+  const locationHeader = `${activeLocation.name} (${activeLocation.lat.toFixed(2)}°, ${activeLocation.lon.toFixed(2)}°) · ${formatDateDE(nowForLayout)} ${formatTime(nowForLayout)} [${customDateTime ? "SIM" : "LIVE"}]`;
+  const headerLocationLines = wrapTextLines(locationHeader, contentW, fs + 0.5);
+  const headerNoonLines = wrapTextLines(`Wahrer Mittag: ${formatTime(state.trueNoon)}   ·   Wahre Mitternacht: ${formatTime(state.trueMidnight)}`, contentW, fs - 0.5);
+  const headerLinesCount = headerLocationLines.length + headerNoonLines.length + statusLines.length;
   const headerBottom = headerTop + headerLinesCount * lineH + 12;
 
   // 2. Scheibe inkl. Platz für äußere Symbole
@@ -11261,18 +11263,14 @@ function getLayoutMetrics(state, nowForLayout) {
   let y = discBottom + 90;
   const sections = {};
 
-  sections.planetHour = { y, title: "PLANETENSTUNDE" };
-  y += lineH * 3 + secGap;
-
-  sections.sunMoon = { y, title: "SONNE & MOND" };
-  y += lineH * 3 + secGap;
-
-  sections.nodeAspects = { y, title: "MOND & KONSTELLATION" };
-  y += lineH * 2 + secGap;
-
-  const activeAspectRows = max(1, state.aspects.length);
-  sections.aspectsList = { y, title: "AKTUELLE ASPEKTE" };
-  y += lineH * (1 + activeAspectRows) + secGap;
+  const wrappedSections = {};
+  for (const key of ["planetHour", "sunMoon", "nodeAspects", "aspectsList"]) {
+    wrappedSections[key] = hudRowLines(state, key, contentW, fs);
+    const titles = { planetHour: "PLANETENSTUNDE", sunMoon: "SONNE & MOND",
+      nodeAspects: "MOND & KONSTELLATION", aspectsList: "AKTUELLE ASPEKTE" };
+    sections[key] = { y, title: titles[key] };
+    y += lineH * (1 + wrappedSections[key].reduce((n, row) => n + row.length, 0)) + secGap;
+  }
 
   sections.events = { y, title: "EREIGNISSE" };
   const eventCount = max(1, (cachedEvents?.items || []).length);
@@ -11296,7 +11294,7 @@ function getLayoutMetrics(state, nowForLayout) {
   y += lineH + 10 + 32 + (ephemerisTestVisible ? 445 : 0) + secGap;
 
   sections.footer = { y };
-  const totalNeededHeight = max(windowHeight, y + 36);
+  const totalNeededHeight = max(windowHeight, y + 72);
 
   return {
     isCompact,
@@ -11306,12 +11304,15 @@ function getLayoutMetrics(state, nowForLayout) {
     secGap,
     headerTop,
     statusLines,
+    headerLocationLines,
+    headerNoonLines,
     cx,
     cy,
     radius,
     ringR,
     playbackControlsY,
     sections,
+    wrappedSections,
     totalNeededHeight
   };
 }
@@ -12334,79 +12335,36 @@ function drawHUD(state, now, layout) {
   // Kopfzeile
   fill(242, 246, 252);
   textSize(fs + 0.5);
-  text(
-    `${activeLocation.name} (${activeLocation.lat.toFixed(2)}°, ${activeLocation.lon.toFixed(2)}°) · ${formatDateDE(now)} ${formatTime(now)} [${modeTag}]`,
-    pad,
-    headerTop
-  );
-
+  layout.headerLocationLines.forEach((line, i) => text(line, pad, headerTop + i * lineH));
+  const noonY = headerTop + layout.headerLocationLines.length * lineH;
   fill(185, 202, 222);
   textSize(fs - 0.5);
-  text(
-    `Wahrer Mittag: ${formatTime(state.trueNoon)}   ·   Wahre Mitternacht: ${formatTime(state.trueMidnight)}`,
-    pad,
-    headerTop + lineH
-  );
-
+  layout.headerNoonLines.forEach((line, i) => text(line, pad, noonY + i * lineH));
   if (statusLines.length > 0) {
     fill(130, 225, 165);
     textSize(fs - 0.5);
-    for (let i = 0; i < statusLines.length; i++) {
-      text(statusLines[i], pad, headerTop + lineH * (2 + i));
-    }
+    const statusY = noonY + layout.headerNoonLines.length * lineH;
+    statusLines.forEach((line, i) => text(line, pad, statusY + i * lineH));
   }
 
-  // Sektion 1: Planetenstunde
-  {
-    const y0 = sections.planetHour.y;
-    drawSectionHeading(sections.planetHour.title, pad, y0, fs, contentW);
+  // Alle HUD-Textzeilen umbrechen und ihre tatsächliche Höhe berücksichtigen.
+  for (const key of ["planetHour", "sunMoon", "nodeAspects", "aspectsList"]) {
+    const section = sections[key];
+    drawSectionHeading(section.title, pad, section.y, fs, contentW);
     fill(236, 241, 248);
     textSize(fs);
-    text(`Tag: ${state.dayPlanet} (${state.weekdayShort})`, pad, y0 + lineH + 4);
-    text(`Stunde: ${state.hourLabel} · Herrscher ${state.hourPlanet} (${state.hourRemainingMin} Min. verbleibend)`, pad, y0 + lineH * 2 + 4);
-  }
-
-  // Sektion 2: Sonne & Mond
-  {
-    const y0 = sections.sunMoon.y;
-    drawSectionHeading(sections.sunMoon.title, pad, y0, fs, contentW);
-    fill(236, 241, 248);
-    textSize(fs);
-    text(`Sonne: Aufgang ${formatTime(state.sunrise)} · Untergang ${formatTime(state.sunset)}`, pad, y0 + lineH + 4);
-    text(`Mond: Aufgang ${formatTime(state.moonrise)} · Untergang ${formatTime(state.moonset)} · ${state.moonPhaseName} (${state.moonElongation.toFixed(0)}°)`, pad, y0 + lineH * 2 + 4);
-  }
-
-  // Sektion 3: Mond & Konstellation
-  {
-    const y0 = sections.nodeAspects.y;
-    drawSectionHeading(sections.nodeAspects.title, pad, y0, fs, contentW);
-    fill(236, 241, 248);
-    textSize(fs);
-    text(
-      `Mondknoten: ☊ ${degreeToZodiac(state.northNodeLon)} / ☋ ${degreeToZodiac((state.northNodeLon + 180) % 360)}`,
-      pad,
-      y0 + lineH + 4
-    );
-  }
-
-  // Sektion 4: Aktuelle Aspekte
-  {
-    const y0 = sections.aspectsList.y;
-    drawSectionHeading(sections.aspectsList.title, pad, y0, fs, contentW);
-    textSize(fs);
-    if (state.aspects.length > 0) {
-      for (let i = 0; i < state.aspects.length; i++) {
-        const a = state.aspects[i];
-        fill(a.col[0], a.col[1], a.col[2]);
-        text(
-          `${a.symA} ${a.nameA} ${a.sym} ${a.symB} ${a.nameB} (${a.name}, Orb ${a.orbDiff.toFixed(1)}°)`,
-          pad,
-          y0 + lineH * (1 + i) + 4
-        );
-      }
+    if (key === "aspectsList" && state.aspects.length) {
+      let lineIndex = 0;
+      layout.wrappedSections[key].forEach((row, i) => {
+        const col = state.aspects[i].col;
+        fill(col[0], col[1], col[2]);
+        for (const part of row) {
+          text(part, pad, section.y + lineH * (1 + lineIndex) + 4);
+          lineIndex++;
+        }
+      });
     } else {
-      fill(195, 207, 222);
-      text("Keine aktiven Aspekte im Fenster", pad, y0 + lineH + 4);
+      drawHudWrappedRows(layout.wrappedSections[key], pad, section.y + lineH + 4, lineH);
     }
   }
 
@@ -12447,11 +12405,9 @@ function drawHUD(state, now, layout) {
   fill(145, 165, 190);
   noStroke();
   textSize(fs - 1);
-  text(
+  drawHudWrappedRows([wrapTextLines(
     `Leertaste: Play/Pause · Taste ←/→: ${round(simOffsetMinutes)} Min. (0 = Reset)`,
-    pad,
-    sections.footer.y
-  );
+    contentW, fs - 1)], pad, sections.footer.y, lineH);
 }
 
 // Ephemeriden: Astronomy Engine v2.1.19 (VSOP87 / Mondmodell).
