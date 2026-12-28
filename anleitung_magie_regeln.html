@@ -1,10 +1,10 @@
 <!DOCTYPE html>
+
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Anleitung: magie-regeln.json</title>
-
 <style>
   body {
     font-family: Arial, sans-serif;
@@ -95,25 +95,19 @@
   }
 </style>
 </head>
-
 <body>
 <main>
-
 <h1>Anleitung zu magie-regeln.json</h1>
-
 <p>
 Diese Datei steuert die Bewertung magischer Operationen
 durch den Magie-Scanner.
 </p>
-
 <p>
 Sie bestimmt, welche astronomischen, astrologischen
 und zeitlichen Bedingungen berücksichtigt werden
 und wie viele Punkte sie erhalten.
 </p>
-
 <h2>1. Aufbau der JSON-Datei</h2>
-
 <pre><code>{
   "version": 2,
   "description": "Meine magischen Bewertungsregeln",
@@ -125,7 +119,6 @@ und wie viele Punkte sie erhalten.
     }
   ]
 }</code></pre>
-
 <table>
 <tr><th>Schlüssel</th><th>Bedeutung</th></tr>
 <tr><td>version</td><td>Versionsangabe der Regeldatei.</td></tr>
@@ -134,14 +127,12 @@ und wie viele Punkte sie erhalten.
 <tr><td>name</td><td>Name der Operation.</td></tr>
 <tr><td>minGoodScore</td><td>Mindestpunktzahl für die Bewertung „gut“.</td></tr>
 <tr><td>factors</td><td>Liste der Bewertungsfaktoren.</td></tr>
-<tr><td>kind</td><td>Art des Faktors.</td></tr>
+<tr><td>kind</td><td>Art des Faktors.</td></tr><tr><td>body</td><td>Bei bodySign, planetSign, bodyConstellation und planetConstellation: Name des zu prüfenden Körpers.</td></tr>
 <tr><td>match</td><td>Werte, bei denen der Faktor zutrifft.</td></tr>
 <tr><td>weight</td><td>Punktzahl bei einem Treffer.</td></tr>
 <tr><td>label</td><td>Beschreibung für die Scan-Anzeige.</td></tr>
 </table>
-
 <h2>2. Vollständig erklärter Beispieleintrag</h2>
-
 <pre><code>{
   "name": "Sonnenritual",
   "minGoodScore": 4,
@@ -178,9 +169,7 @@ und wie viele Punkte sie erhalten.
     }
   ]
 }</code></pre>
-
 <h3>Erklärung</h3>
-
 <ul>
 <li>Sonnen- oder Jupiterstunde: +2 Punkte.</li>
 <li>Traditionell Widder, Löwe oder Schütze: +2 Punkte.</li>
@@ -188,26 +177,22 @@ und wie viele Punkte sie erhalten.
 <li>Neumond: −1 Punkt.</li>
 <li>Tageslicht: +1 Punkt.</li>
 </ul>
-
 <div class="note">
-<b>Beispielrechnung:</b><br>
-Sonnenstunde +2<br>
-Traditionell Löwe +2<br>
-Astronomisch Jungfrau +1<br>
-Kein Neumond 0<br>
-Tageslicht +1<br><br>
-<b>Gesamt: 6 Punkte</b><br>
+<b>Beispielrechnung:</b><br/>
+Sonnenstunde +2<br/>
+Traditionell Löwe +2<br/>
+Astronomisch Jungfrau +1<br/>
+Kein Neumond 0<br/>
+Tageslicht +1<br/><br/>
+<b>Gesamt: 6 Punkte</b><br/>
 Bewertung: gut.
 </div>
-
 <p>
 Innerhalb eines match-Arrays genügt ein Treffer.
 Der Faktor wird dabei nur einmal gewertet.
 Mehrere unterschiedliche Faktoren werden addiert.
 </p>
-
 <h2>3. Alle unterstützten Faktorarten</h2>
-
 <div class="factor">
 <h3>hourPlanet</h3>
 <p>Prüft den Herrscher der aktuellen Planetenstunde.</p>
@@ -216,7 +201,6 @@ Mars, Jupiter, Saturn.</p>
 <pre><code>"kind": "hourPlanet",
 "match": ["Sonne", "Jupiter"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>dayPlanet</h3>
 <p>Prüft den Herrscher des Planetentages.</p>
@@ -225,7 +209,6 @@ Mars, Jupiter, Saturn.</p>
 <pre><code>"kind": "dayPlanet",
 "match": ["Venus"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>planetAspect</h3>
 <p>
@@ -245,7 +228,6 @@ Konjunktion, Sextil, Quadrat, Trigon, Opposition.
   "Konjunktion Mond Merkur"
 ]</code></pre>
 </div>
-
 <div class="factor">
 <h3>aspect</h3>
 <p>
@@ -255,7 +237,6 @@ irgendwelchen Himmelskörpern vorhanden ist.
 <pre><code>"kind": "aspect",
 "match": ["Trigon", "Sextil"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>element</h3>
 <p>
@@ -265,14 +246,13 @@ Prüft das Element des traditionellen Sonnenzeichens.
 <pre><code>"kind": "element",
 "match": ["Feuer"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>sunSign</h3>
 <p>
 Prüft das traditionelle tropische Sonnenzeichen.
 </p>
 <p>
-<b>Werte:</b><br>
+<b>Werte:</b><br/>
 Widder, Stier, Zwillinge, Krebs, Löwe,
 Jungfrau, Waage, Skorpion, Schütze,
 Steinbock, Wassermann, Fische.
@@ -280,16 +260,12 @@ Steinbock, Wassermann, Fische.
 <pre><code>"kind": "sunSign",
 "match": ["Widder", "Löwe"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>sunConstellation</h3>
 <p>
 Prüft das astronomische Sonnensternbild.
 </p>
-<p>
-Der Sketch verwendet die hinterlegten
-IAU-Sternbildgrenzen für das Bezugsjahr 2026.
-</p>
+<p>Der erweiterte Sketch verwendet für 1976 bis 2076 die IAU-Sternbildbestimmung der Astronomy Engine. Dabei werden die tatsächlichen Himmelskoordinaten berücksichtigt.</p>
 <p>
 <b>Werte:</b> Die zwölf Tierkreissternbilder
 sowie Schlangenträger.
@@ -299,8 +275,16 @@ sowie Schlangenträger.
   "Jungfrau",
   "Schlangenträger"
 ]</code></pre>
-</div>
-
+</div><div class="factor"><h3>NEU: bodySign / planetSign</h3>
+<p>Prüft das <b>tropische Tierkreiszeichen</b> eines bestimmten Himmelskörpers. <code>planetSign</code> ist ein Alias für <code>bodySign</code>. Der Schlüssel <code>body</code> ist Pflicht.</p>
+<pre><code>{"kind":"bodySign","body":"Mars","match":["Widder"],"weight":2,"label":"Mars tropisch im Widder"}</code></pre>
+<p>Verfügbare Körper: <code>Sonne</code>, <code>Mond</code>, <code>Merkur</code>, <code>Venus</code>, <code>Mars</code>, <code>Jupiter</code>, <code>Saturn</code>, <code>Nordknoten</code> und <code>Südknoten</code>. Auch <code>Aufsteigender Mondknoten</code>, <code>Absteigender Mondknoten</code>, <code>Mondknoten</code>, <code>Suedknoten</code>, <code>☊</code> und <code>☋</code> sind gültige Bezeichnungen.</p>
+<p>Für <code>match</code> gelten die zwölf traditionellen Zeichen von Widder bis Fische, <b>ohne</b> Schlangenträger.</p></div>
+<div class="factor"><h3>NEU: bodyConstellation / planetConstellation</h3>
+<p>Prüft das <b>astronomische Sternbild</b> des gewählten Körpers. <code>planetConstellation</code> ist ein Alias für <code>bodyConstellation</code>. Auch für die beiden Mondknoten nutzbar.</p>
+<pre><code>{"kind":"bodyConstellation","body":"Mond","match":["Schlangenträger"],"weight":3,"label":"Mond astronomisch im Schlangenträger"}</code></pre>
+<pre><code>{"kind":"bodyConstellation","body":"Nordknoten","match":["Fische"],"weight":1,"label":"Nordknoten astronomisch in Fische"}</code></pre>
+<p><b>Werte:</b> die zwölf Tierkreissternbilder plus <code>Schlangenträger</code>. Namen und Groß-/Kleinschreibung müssen exakt passen.</p></div>
 <div class="factor">
 <h3>astronomicalElement</h3>
 <p>
@@ -315,11 +299,9 @@ keine Elementzuordnung.
 <pre><code>"kind": "astronomicalElement",
 "match": ["Wasser"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>moon</h3>
 <p>Prüft die Mondkategorie.</p>
-
 <table>
 <tr><th>Wert</th><th>Bedeutung</th></tr>
 <tr><td>new</td><td>Neumondbereich</td></tr>
@@ -327,75 +309,60 @@ keine Elementzuordnung.
 <tr><td>full</td><td>Vollmondbereich</td></tr>
 <tr><td>waning</td><td>Abnehmender Mond</td></tr>
 </table>
-
 <pre><code>"kind": "moon",
 "match": ["waxing", "full"]</code></pre>
-
 <p>
 Die Kategorien werden aus dem Winkelabstand
 zwischen Sonne und Mond berechnet.
 </p>
 </div>
-
 <div class="factor">
 <h3>time</h3>
 <p>Prüft die Tageszeit.</p>
-
 <table>
 <tr><th>Wert</th><th>Bedeutung</th></tr>
 <tr><td>day</td><td>Tag</td></tr>
 <tr><td>night</td><td>Nacht</td></tr>
 <tr><td>twilight</td><td>Dämmerungsfenster</td></tr>
 </table>
-
 <p>
 Das Dämmerungsfenster umfasst jeweils
 45 Minuten vor und nach Sonnenaufgang
 beziehungsweise Sonnenuntergang.
 </p>
-
 <pre><code>"kind": "time",
 "match": ["night", "twilight"]</code></pre>
 </div>
-
 <div class="factor">
 <h3>event</h3>
 <p>
 Prüft aktive Ereignisse aus dem Ereignis-Cache.
 </p>
-
 <p>Verfügbare Suchfelder:</p>
-
 <ul>
 <li><code>typ:</code> Ereignistyp</li>
 <li><code>titel:</code> Ereignistitel</li>
 <li><code>vermerk:</code> Ereignisvermerk</li>
 </ul>
-
 <p>
 Ohne Präfix wird automatisch das Feld
 <code>typ</code> verwendet.
 </p>
-
 <pre><code>"kind": "event",
 "match": [
   "typ:Finsternis",
   "titel:Mein Merktag"
 ]</code></pre>
-
 <p>
 Nur während ihrer gespeicherten Gültigkeit
 aktive Ereignisse werden berücksichtigt.
 </p>
 </div>
-
 <h2>4. Punkteberechnung</h2>
-
 <p>
 Alle zutreffenden Faktoren werden addiert.
 Nicht zutreffende Faktoren erhalten null Punkte.
 </p>
-
 <table>
 <tr><th>Bewertung</th><th>Bedingung</th></tr>
 <tr>
@@ -411,57 +378,35 @@ Nicht zutreffende Faktoren erhalten null Punkte.
 <td>Score &lt; 1</td>
 </tr>
 </table>
-
 <p>
 In der Detailanzeige erscheinen höchstens
 die ersten drei zutreffenden Faktoren.
 Weitere Faktoren werden trotzdem mitgerechnet.
 </p>
-
-<h2>5. Traditionelle und astronomische Sonnenzeichen</h2>
-
-<p>
-Die beiden Systeme können unabhängig
-voneinander bewertet werden.
-</p>
-
-<ul>
-<li>
-<code>sunSign</code>:
-Traditionelles Sonnenzeichen mit zwölf
-gleich großen 30-Grad-Abschnitten.
-</li>
-
-<li>
-<code>sunConstellation</code>:
-Astronomisches Sonnensternbild nach den
-im Sketch hinterlegten IAU-Grenzen.
-</li>
-
-<li>
-<code>element</code>:
-Element des traditionellen Sonnenzeichens.
-</li>
-
-<li>
-<code>astronomicalElement</code>:
-Element des astronomischen Sonnensternbilds.
-</li>
-</ul>
-
-<div class="note">
-<b>Wichtig:</b><br>
-Traditionelles und astronomisches Sonnenzeichen
-können gleichzeitig Punkte liefern.
-
-Die astronomischen Grenzen werden im Sketch
-nicht jährlich neu berechnet.
-
-Für Schlangenträger ist kein Element hinterlegt.
-</div>
-
+<h2>5. Tropische Zeichen und astronomische Sternbilder für alle Körper</h2><p>Du kannst je Körper unabhängig wählen, ob eine Regel das traditionelle tropische Zeichen oder das astronomische IAU-Sternbild prüfen soll. Es handelt sich um <b>verschiedene Faktoren</b>, nicht um einen globalen Schalter.</p>
+<table><tr><th>Zweck</th><th>Regeltyp</th><th>Zusatzfeld</th></tr>
+<tr><td>Sonne tropisch</td><td><code>sunSign</code></td><td>kein <code>body</code> nötig</td></tr>
+<tr><td>Sonne astronomisch</td><td><code>sunConstellation</code></td><td>kein <code>body</code> nötig</td></tr>
+<tr><td>Beliebiger Körper tropisch</td><td><code>bodySign</code> / <code>planetSign</code></td><td><code>body</code></td></tr>
+<tr><td>Beliebiger Körper astronomisch</td><td><code>bodyConstellation</code> / <code>planetConstellation</code></td><td><code>body</code></td></tr>
+<tr><td>Sonnen-Element tropisch</td><td><code>element</code></td><td>kein <code>body</code> nötig</td></tr>
+<tr><td>Sonnen-Element astronomisch</td><td><code>astronomicalElement</code></td><td>kein <code>body</code> nötig</td></tr></table>
+<h3>Komplettes Beispiel: Mars und Nordknoten</h3>
+<pre><code>{
+  "name": "Beispiel: Himmelspositionen",
+  "minGoodScore": 3,
+  "factors": [
+    {"kind":"bodySign","body":"Mars","match":["Widder"],"weight":2,"label":"Mars tropisch"},
+    {"kind":"bodyConstellation","body":"Mars","match":["Fische"],"weight":2,"label":"Mars astronomisch"},
+    {"kind":"bodyConstellation","body":"Nordknoten","match":["Schlangenträger"],"weight":1,"label":"Nordknoten astronomisch"}
+  ]
+}</code></pre>
+<div class="note"><b>Keine Änderung der Aspekte:</b> <code>planetAspect</code> und <code>aspect</code> bleiben bei ihren bisherigen Winkelberechnungen. Die neue Sternbildzuordnung ändert keine Planetenlängen und keine Aspekt-Orben.</div>
+<h3>Gültigkeitszeitraum und Sternbildring</h3>
+<p>Die erweiterte IAU-Zuordnung ist für <b>1976 bis 2076</b> vorgesehen. Sonne, Mond und Planeten werden anhand ihrer geozentrischen Position einschließlich der ekliptischen Breite eingeordnet. Die Mondknoten werden als Punkte auf der Ekliptik behandelt.</p>
+<p>Der äußere Sternbildring zeigt die 13 ungleich großen Abschnitte entlang der Ekliptik. Seine Grenzen und die Positionen von Symbolen und Beschriftungen werden für den ausgewählten Monat berechnet und zwischengespeichert. Der Ring bildet <b>die Ekliptikschnitte</b> der Sternbilder ab; ein Planet mit ekliptischer Breite kann daher einem anderen Sternbild zugeordnet sein als das Ringsegment bei seiner Länge.</p>
+<div class="note"><b>Grenzen der Implementierung:</b> Der Ring verwendet Monatswerte, keine sekündliche Neuberechnung. Falls die dynamische Berechnung fehlschlägt, wird die frühere 2026-Darstellung verwendet. Für astronomische Regeln außerhalb von 1976–2076 gibt es keine garantierte Auswertung. Ein Browser-Laufzeittest der Erweiterung steht noch aus.</div>
 <h2>6. Bearbeiten der Regeldatei</h2>
-
 <ol>
 <li>Eine Sicherheitskopie der JSON-Datei anlegen.</li>
 <li>Die gewünschte Operation suchen.</li>
@@ -471,53 +416,37 @@ Für Schlangenträger ist kein Element hinterlegt.
 <li>Sketch beziehungsweise Regeldatei neu laden.</li>
 <li>Die Bewertung mit bekannten Bedingungen testen.</li>
 </ol>
-
 <h2>7. Wichtige Hinweise</h2>
-
 <ul>
 <li>
 JSON erlaubt keine Kommentare innerhalb der Datei.
 </li>
-
 <li>
 Zeichenketten müssen in doppelten
 Anführungszeichen stehen.
 </li>
-
 <li>
 Nach dem letzten Element einer Liste
 darf kein Komma stehen.
 </li>
-
 <li>
 Positive Gewichte erhöhen die Bewertung.
 </li>
-
 <li>
 Negative Gewichte vermindern die Bewertung.
 </li>
-
 <li>
 Unbekannte Faktorarten werden nicht gewertet.
 </li>
-
-<li>
-Die neuen Faktoren
-<code>sunSign</code>,
-<code>sunConstellation</code> und
-<code>astronomicalElement</code>
-benötigen den erweiterten Sketch.
-</li>
+<li>Die astronomischen Faktoren und die neuen Körper-Regeltypen benötigen den erweiterten Sketch mit IAU-Sternbildring (1976–2076).</li>
 </ul>
-
 <div class="note">
-<b>Hinweis zur Interpretation:</b><br>
+<b>Hinweis zur Interpretation:</b><br/>
 Der Magie-Scanner verwendet eine frei konfigurierbare,
 symbolische Bewertungslogik. Seine Punktzahlen
 sind keine wissenschaftlichen Nachweise
 magischer Wirksamkeit.
 </div>
-
 </main>
 </body>
 </html>

@@ -11532,6 +11532,9 @@ function draw() {
 
   drawDiscLayer(layout.cx, layout.cy, layout.radius, state, now);
   drawOverlays(layout.cx, layout.cy, layout.radius, layout.ringR, state, now);
+  const ring = outerZodiacForDate(state.observationDate);
+  outerZodiacCurrent = ring.figures;
+  outerZodiacBoundsCurrent = ring.bounds;
   drawOuterZodiac(layout.cx, layout.cy, layout.ringR);
   drawTimeStrip(layout);
   drawHUD(state, now, layout);
@@ -11936,6 +11939,58 @@ const OPHIUCHUS_STARS = {
   stars: [[-0.35, -0.32], [0.27, -0.34], [0.44, -0.06], [0.18, 0.31], [-0.22, 0.34], [-0.43, 0.01], [0, -0.03]],
   edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 6], [6, 3]]
 };
+// Dynamischer Ekliptikschnitt der IAU-Sternbilder; Monatscache 1976-2076.
+let outerZodiacCurrent = OUTER_ZODIAC;
+let outerZodiacBoundsCurrent = ZODIAC_IAU_BOUNDS_2026;
+const outerZodiacMonthlyCache = new Map();
+const TROPICAL_ZODIAC_RING = [
+  ["Widder","♈",15],["Stier","♉",45],["Zwillinge","♊",75],
+  ["Krebs","♋",105],["Löwe","♌",135],["Jungfrau","♍",165],
+  ["Waage","♎",195],["Skorpion","♏",225],["Schütze","♐",255],
+  ["Steinbock","♑",285],["Wassermann","♒",315],["Fische","♓",345]
+];
+const tropicalZodiacNamesVisible = new Set();
+function constellationOnEcliptic(lon, date, rotation) {
+  const angle = lon * Math.PI / 180;
+  const vector = new Astronomy.Vector(Math.cos(angle), Math.sin(angle), 0, date);
+  return iauConstellationFromVector(Astronomy.RotateVector(rotation, vector));
+}
+function outerZodiacForDate(date) {
+  if (!(date instanceof Date) || date.getUTCFullYear() < 1976 || date.getUTCFullYear() > 2076 ||
+      typeof Astronomy === "undefined" || typeof Astronomy.Constellation !== "function") {
+    return {bounds: ZODIAC_IAU_BOUNDS_2026, figures: OUTER_ZODIAC};
+  }
+  const key = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
+  if (outerZodiacMonthlyCache.has(key)) return outerZodiacMonthlyCache.get(key);
+  try {
+    const epoch = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 15, 12));
+    const rotation = Astronomy.InverseRotation(Astronomy.Rotation_EQJ_ECT(epoch));
+    const bounds = ZODIAC_IAU_BOUNDS_2026.map(([name, estimate]) => {
+      let lo = estimate - 3, hi = estimate + 3;
+      if (constellationOnEcliptic(lo, epoch, rotation) === name ||
+          constellationOnEcliptic(hi, epoch, rotation) !== name) throw new Error("Grenze nicht eingeklammert: " + name);
+      for (let j = 0; j < 20; j++) {
+        const mid = (lo + hi) / 2;
+        if (constellationOnEcliptic(mid, epoch, rotation) === name) hi = mid;
+        else lo = mid;
+      }
+      return [name, (lo + hi) / 2];
+    });
+    const symbols = new Map(OUTER_ZODIAC.map(([name, symbol]) => [name, symbol]));
+    const figures = bounds.map(([name, start], i) => {
+      const end = i === bounds.length - 1 ? bounds[0][1] + 360 : bounds[i + 1][1];
+      return [name, symbols.get(name), ((start + end) / 2) % 360];
+    });
+    const result = {bounds, figures};
+    if (outerZodiacMonthlyCache.size > 24) outerZodiacMonthlyCache.clear();
+    outerZodiacMonthlyCache.set(key, result);
+    return result;
+  } catch (err) {
+    console.warn("Dynamischer Sternbildring nicht verfügbar", err);
+    return {bounds: ZODIAC_IAU_BOUNDS_2026, figures: OUTER_ZODIAC};
+  }
+}
+
 function getOuterZodiacRadius(ringR) {
   // Auf schmalen Bildschirmen bleibt der Ring innerhalb der Zeichenflaeche.
   return min(ringR + 65, width * 0.5 - 19);
@@ -11946,14 +12001,23 @@ function outerZodiacHit(px, py) {
   const radius = dist(px, py, discGeom.cx, discGeom.cy);
   if (abs(radius - orbit) > 25) return null;
   let nearest = null, best = Infinity;
-  for (const [name, , longitude] of OUTER_ZODIAC) {
+  for (const [name, , longitude] of (showOuterZodiacSymbols ? [] : outerZodiacCurrent)) {
     const a = radians(longitude - 90);
     const x = discGeom.cx + cos(a) * orbit;
     const y = discGeom.cy + sin(a) * orbit;
     const d = dist(px, py, x, y);
-    if (d < best) { best = d; nearest = name; }
+    if (d < best) { best = d; nearest = {name, type:"constellation"}; }
   }
-  return { name: best <= 30 ? nearest : null };
+  // Der klassische Tierkreis liegt fest bei 15,45,...345 Grad.
+  // Ein Klick auf dessen Position kann den Namen separat einblenden.
+  for (const [name, , longitude] of (showOuterZodiacSymbols ? TROPICAL_ZODIAC_RING : [])) {
+    const a = radians(longitude - 90);
+    const x = discGeom.cx + cos(a) * orbit;
+    const y = discGeom.cy + sin(a) * orbit;
+    const d = dist(px, py, x, y);
+    if (d < best) { best = d; nearest = {name, type:"tropical"}; }
+  }
+  return best <= 30 ? nearest : {name:null, type:null};
 }
 function setupOuterZodiacLongPress(cnv) {
   const el = cnv.elt;
@@ -11972,14 +12036,15 @@ function setupOuterZodiacLongPress(cnv) {
     const hit = outerZodiacHit(p.x, p.y);
     if (!hit) return;
     ev.preventDefault();
-    const press = { id: ev.pointerId, x: p.x, y: p.y, name: hit.name,
+    const press = { id: ev.pointerId, x: p.x, y: p.y, name: hit.name, type: hit.type,
                     fired: false, canceled: false, timer: null };
     outerZodiacPress = press;
     if (hit.name) {
       press.timer = setTimeout(() => {
         if (outerZodiacPress !== press || press.canceled) return;
-        if (outerZodiacNamesVisible.has(hit.name)) outerZodiacNamesVisible.delete(hit.name);
-        else outerZodiacNamesVisible.add(hit.name);
+        const names = hit.type === "tropical" ? tropicalZodiacNamesVisible : outerZodiacNamesVisible;
+        if (names.has(hit.name)) names.delete(hit.name);
+        else names.add(hit.name);
         press.fired = true;
       }, OUTER_ZODIAC_LONG_PRESS_MS);
     }
@@ -12007,20 +12072,52 @@ function setupOuterZodiacLongPress(cnv) {
   });
 }
 
+// Hält jede Beschriftung einschließlich Hintergrund vollständig auf der Zeichenfläche.
+// Die Position bleibt nahe dem zugehörigen Zeichen, auch bei schmalen Displays.
+function drawFittedZodiacName(name, localX, localY, cx, cy, astronomical) {
+  const margin = 7;
+  const boxH = 22;
+  const maxW = max(48, width - 2 * margin);
+  push();
+  textAlign(CENTER, CENTER);
+  let fs = width < 420 ? 12 : 14;
+  textSize(fs);
+  while (textWidth(name) + 14 > maxW && fs > 9) {
+    fs -= 1;
+    textSize(fs);
+  }
+  const boxW = min(maxW, textWidth(name) + 14);
+  const x = constrain(localX, margin + boxW / 2 - cx, width - margin - boxW / 2 - cx);
+  const y = constrain(localY, margin + boxH / 2 - cy, height - margin - boxH / 2 - cy);
+  noStroke();
+  rectMode(CENTER);
+  fill(astronomical ? color(11, 15, 23, 235) : color(32, 24, 12, 235));
+  rect(x, y, boxW, boxH, 5);
+  fill(astronomical ? color(255, 228, 165, 250) : color(248, 215, 132, 255));
+  text(name, x, y - 1);
+  pop();
+}
+
 function drawOuterZodiac(cx, cy, ringR) {
   const orbit = getOuterZodiacRadius(ringR);
   const size = width < 420 ? 40 : (width < 60 ? 15 : 80);
   push();
   translate(cx, cy);
-  // Segmentmarkierungen zeigen die ungleichen IAU-Winkelbereiche.
+  // Ringteilung folgt der gewaehlten Anzeige:
+  // Glyphen sichtbar: 12 tropische 30-Grad-Segmente ab 0 Grad Widder.
+  // Glyphen ausgeblendet: 13 astronomische IAU-Sternbildregionen.
   const boundaryR = orbit - (width < 420 ? 19 : 24);
+  const ringSegments = showOuterZodiacSymbols
+    ? Array.from({length: 12}, (_, i) => [i * 30, (i + 1) * 30])
+    : outerZodiacBoundsCurrent.map((entry, i) => [
+        entry[1],
+        i === outerZodiacBoundsCurrent.length - 1
+          ? outerZodiacBoundsCurrent[0][1] + 360
+          : outerZodiacBoundsCurrent[i + 1][1]
+      ]);
   noFill();
   strokeWeight(1);
-  for (let i = 0; i < ZODIAC_IAU_BOUNDS_2026.length; i++) {
-    const start = ZODIAC_IAU_BOUNDS_2026[i][1];
-    const end = i === ZODIAC_IAU_BOUNDS_2026.length - 1
-      ? ZODIAC_IAU_BOUNDS_2026[0][1] + 360
-      : ZODIAC_IAU_BOUNDS_2026[i + 1][1];
+  for (const [start, end] of ringSegments) {
     stroke(143, 166, 185, 65);
     beginShape();
     for (let a = start; a <= end; a += 2) {
@@ -12033,7 +12130,7 @@ function drawOuterZodiac(cx, cy, ringR) {
     line(cos(t) * (boundaryR - 4), sin(t) * (boundaryR - 4),
          cos(t) * (boundaryR + 4), sin(t) * (boundaryR + 4));
   }
-  for (const [name, symbol, longitude] of OUTER_ZODIAC) {
+  for (const [name, symbol, longitude] of outerZodiacCurrent) {
     const angle = radians(longitude - 90);
     const x = cos(angle) * orbit, y = sin(angle) * orbit;
     const spec = name === "Schlangenträger" ? OPHIUCHUS_STARS : ZODIAC_CONSTELLATIONS[name];
@@ -12050,34 +12147,37 @@ function drawOuterZodiac(cx, cy, ringR) {
     noStroke();
     fill(203, 219, 231, 150);
     for (const [sx, sy] of spec.stars) circle(sx * size, sy * size, 2.5);
-    if (showOuterZodiacSymbols) {
-      // Dunkler Untergrund trennt die deutlichere Glyphe von der Sternfigur.
-      fill(11, 15, 23, 212);
-      circle(0, 0, width < 420 ? 19 : 24);
-      fill(248, 215, 132, 180);
-      textAlign(CENTER, CENTER);
-      textSize(width < 420 ? 25 : 35);
-      text(symbol, 0, -1);
-    }
     pop();
   }
-  // Beschriftungen ueber allen Sternbildern zeichnen, nur fuer aktivierte Namen.
-  for (const [name, , longitude] of OUTER_ZODIAC) {
+  // Tropische Tierkreis-Glyphen: unveraenderliche 12 x 30 Grad, getrennt von IAU-Sternbildern.
+  // Die Sternfiguren oben bleiben an den astronomischen Positionen.
+  if (showOuterZodiacSymbols) {
+    for (const [name, symbol, longitude] of TROPICAL_ZODIAC_RING) {
+      const angle = radians(longitude - 90);
+      const x = cos(angle) * orbit, y = sin(angle) * orbit;
+      push();
+      noStroke();
+      fill(11, 15, 23, 212);
+      circle(x, y, width < 420 ? 19 : 24);
+      fill(248, 215, 132, 200);
+      textAlign(CENTER, CENTER);
+      textSize(width < 420 ? 25 : 35);
+      text(symbol, x, y - 1);
+      pop();
+    }
+  }
+  // Je nach Modus nur die passenden Namen anzeigen und am Bildschirmrand einpassen.
+  for (const [name, , longitude] of (showOuterZodiacSymbols ? TROPICAL_ZODIAC_RING : [])) {
+    if (!tropicalZodiacNamesVisible.has(name)) continue;
+    const angle = radians(longitude - 90);
+    const labelR = orbit + (width < 420 ? 22 : 29);
+    drawFittedZodiacName(name, cos(angle) * labelR, sin(angle) * labelR, cx, cy, false);
+  }
+  for (const [name, , longitude] of (showOuterZodiacSymbols ? [] : outerZodiacCurrent)) {
     if (!outerZodiacNamesVisible.has(name)) continue;
-    const a = radians(longitude - 90);
+    const angle = radians(longitude - 90);
     const labelR = orbit - (width < 420 ? 37 : 47);
-    const x = cos(a) * labelR, y = sin(a) * labelR;
-    push();
-    textAlign(CENTER, CENTER);
-    textSize(width < 420 ? 12 : 14);
-    const labelW = textWidth(name) + 14;
-    noStroke();
-    fill(11, 15, 23, 235);
-    rectMode(CENTER);
-    rect(x, y, labelW, 22, 5);
-    fill(255, 228, 165, 250);
-    text(name, x, y - 1);
-    pop();
+    drawFittedZodiacName(name, cos(angle) * labelR, sin(angle) * labelR, cx, cy, true);
   }
   pop();
 }
@@ -12298,7 +12398,7 @@ function drawPopups(state, now) {
 
       const titleText = `${bodyObj.sym} ${bodyObj.name} · astrolog. ${degreeToZodiac(bodyObj.lon)}`;
       const astroRegion = bodyObj.name === "Sonne"
-        ? `Astronomisch: ${zodiacConstellationAtLongitude(bodyObj.lon)} (IAU 2026)` : null;
+        ? `Astronomisch: ${astronomicalConstellationForRule(state, bodyObj.name) || "nicht verfügbar"} (IAU)` : null;
       textSize(14);
       const w1 = textWidth(titleText);
       textSize(12.5);
@@ -12469,6 +12569,51 @@ function getTimeCategory(now, state) {
   return "night";
 }
 
+// Astronomische Sternbilder nach IAU, 1976 bis 2076.
+const IAU_BODY_NAMES = {Sonne:"Sun", Mond:"Moon", Merkur:"Mercury", Venus:"Venus", Mars:"Mars", Jupiter:"Jupiter", Saturn:"Saturn"};
+const IAU_GERMAN_NAMES = {Ari:"Widder",Tau:"Stier",Gem:"Zwillinge",Cnc:"Krebs",Leo:"Löwe",Vir:"Jungfrau",Lib:"Waage",Sco:"Skorpion",Oph:"Schlangenträger",Sgr:"Schütze",Cap:"Steinbock",Aqr:"Wassermann",Psc:"Fische"};
+function ruleBodyLongitude(state, bodyName) {
+  const name = String(bodyName || "").trim();
+  if (["Aufsteigender Mondknoten","Nordknoten","Mondknoten","☊"].includes(name)) return state.northNodeLon;
+  if (["Absteigender Mondknoten","Suedknoten","Südknoten","☋"].includes(name)) return normalizeLongitude(state.northNodeLon + 180);
+  const body = state.bodies.find(b => b.name === name);
+  return body ? body.lon : null;
+}
+function iauConstellationFromVector(vector) {
+  const sphere = Astronomy.SphereFromVector(vector);
+  const result = Astronomy.Constellation(sphere.lon / 15, sphere.lat);
+  return IAU_GERMAN_NAMES[result.symbol] || result.name || result.symbol;
+}
+function preciseBodyConstellation(state, bodyName) {
+  const date = state.observationDate;
+  if (!(date instanceof Date) || date.getUTCFullYear() < 1976 || date.getUTCFullYear() > 2076 ||
+      typeof Astronomy === "undefined" || typeof Astronomy.Constellation !== "function") return null;
+  const cache = state.iauConstellations || (state.iauConstellations = {});
+  if (Object.prototype.hasOwnProperty.call(cache, bodyName)) return cache[bodyName];
+  let vector;
+  if (IAU_BODY_NAMES[bodyName]) {
+    vector = Astronomy.GeoVector(IAU_BODY_NAMES[bodyName], date, true);
+  } else {
+    const lon = ruleBodyLongitude(state, bodyName);
+    if (!Number.isFinite(lon)) return null;
+    const rad = lon * Math.PI / 180;
+    const ecl = new Astronomy.Vector(Math.cos(rad), Math.sin(rad), 0, date);
+    vector = Astronomy.RotateVector(Astronomy.InverseRotation(Astronomy.Rotation_EQJ_ECT(date)), ecl);
+  }
+  return cache[bodyName] = iauConstellationFromVector(vector);
+}
+function astronomicalConstellationForRule(state, name) {
+  try { return preciseBodyConstellation(state, name); }
+  catch (err) { console.warn("IAU-Zuordnung fehlgeschlagen", name, err); return null; }
+}
+function ruleBodyPositionMatches(factor, state, astronomical) {
+  const lon = ruleBodyLongitude(state, factor.body);
+  if (!Number.isFinite(lon)) return false;
+  const wanted = Array.isArray(factor.match) ? factor.match : [factor.match];
+  const actual = astronomical ? astronomicalConstellationForRule(state, factor.body) : ZODIAC[Math.floor(normalizeLongitude(lon) / 30)];
+  return wanted.includes(actual);
+}
+
 function factorMatches(factor, state, now) {
   const list = Array.isArray(factor.match) ? factor.match : [factor.match];
   const signIdx = floor((((state.sunLon % 360) + 360) % 360) / 30);
@@ -12487,14 +12632,20 @@ function factorMatches(factor, state, now) {
       );
     case "aspect":
       return state.aspects.some(a => list.includes(a.name));
+    case "bodySign":
+    case "planetSign":
+      return ruleBodyPositionMatches(factor, state, false);
+    case "bodyConstellation":
+    case "planetConstellation":
+      return ruleBodyPositionMatches(factor, state, true);
     case "sunSign":
       // Traditionelles tropisches Sonnenzeichen (12 gleich grosse Abschnitte).
       return list.includes(ZODIAC[signIdx]);
     case "sunConstellation":
       // Astronomische IAU-Sternbildregion, einschliesslich Schlangentraeger.
-      return list.includes(zodiacConstellationAtLongitude(state.sunLon));
+      return list.includes(astronomicalConstellationForRule(state, "Sonne"));
     case "astronomicalElement": {
-      const constellation = zodiacConstellationAtLongitude(state.sunLon);
+      const constellation = astronomicalConstellationForRule(state, "Sonne");
       const element = ZODIAC_ELEMENTS[constellation];
       return element !== undefined && list.includes(element);
     }
@@ -12923,7 +13074,7 @@ function computeSkyState(date, loc) {
   return {
     sunrise, sunset, trueNoon, trueMidnight, dayLengthHours, dayLengthNorm,
     moonrise, moonset, dayPlanet, weekdayShort, ...hourInfo,
-    sunLon: rawLons.Sonne, northNodeLon, moonElongation,
+    sunLon: rawLons.Sonne, northNodeLon, moonElongation, observationDate: new Date(date.getTime()),
     moonPhaseName: getMoonPhaseName(moonElongation), bodies,
     aspects: computeAspects(bodies)
   };
