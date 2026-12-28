@@ -65,6 +65,11 @@ let simOffsetMinutes = 0;
 let isPlaying = false;
 let playSpeedIndex = 1; // Standard: 1 Std/s (weitere Stufen: 1x Echtzeit, 6 Std/s, 24 Std/s)
 let lastPlayTickMs = null;
+// Zeitstreifen: gesamte Bildschirmbreite = 24 Stunden, Mitte = aktuelle Zeit.
+const TIME_STRIP_HOURS_PER_WIDTH = 24;
+let timeStripBounds = null;
+let timeStripGesture = null;
+let suppressTimeStripClick = false;
 let lastInputSyncMs = 0;
 let scanStatusText = "";
 let syncedInputValue = "";
@@ -10868,6 +10873,79 @@ function positionDateTimeControls() {
   updatePlayButtonAppearance();
 }
 
+// Dezente Wisch-Zeitskala oberhalb der Play-Bedienelemente.
+function drawTimeStrip(layout) {
+  const x1 = layout.pad;
+  const x2 = width - layout.pad;
+  const cy = layout.playbackControlsY - 18;
+  timeStripBounds = { x1, x2, y1: cy - 16, y2: cy + 15 };
+  push();
+  stroke(77, 96, 117, 160);
+  strokeWeight(1);
+  line(x1, cy, x2, cy);
+  for (let h = -12; h <= 12; h += 3) {
+    const x = (x1 + x2) / 2 + (h / 24) * (x2 - x1);
+    stroke(h === 0 ? color(170, 196, 220, 190) : color(77, 96, 117, 125));
+    line(x, cy - (h === 0 ? 7 : 3), x, cy + (h === 0 ? 7 : 3));
+  }
+  noStroke();
+  fill(125, 145, 164);
+  textSize(10);
+  textAlign(LEFT, BOTTOM);
+  text('−12 h', x1, cy - 5);
+  textAlign(CENTER, BOTTOM);
+  text('Jetzt', (x1 + x2) / 2, cy - 8);
+  textAlign(RIGHT, BOTTOM);
+  text('+12 h', x2, cy - 5);
+  pop();
+}
+
+function installTimeStripGesture(canvas) {
+  const el = canvas.elt;
+  // Vertikales Scrollen der Seite bleibt möglich.
+  el.style.touchAction = 'pan-y';
+  el.addEventListener('pointerdown', (ev) => {
+    const b = timeStripBounds;
+    if (!b || ev.button !== 0) return;
+    const rect = el.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * width / rect.width;
+    const y = (ev.clientY - rect.top) * height / rect.height;
+    if (x < b.x1 || x > b.x2 || y < b.y1 || y > b.y2) return;
+    timeStripGesture = { id: ev.pointerId, startX: x, lastX: x, moved: false };
+    suppressTimeStripClick = true;
+    el.setPointerCapture(ev.pointerId);
+  });
+  el.addEventListener('pointermove', (ev) => {
+    const g = timeStripGesture;
+    if (!g || g.id !== ev.pointerId) return;
+    const rect = el.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * width / rect.width;
+    const dx = x - g.lastX;
+    g.lastX = x;
+    if (Math.abs(x - g.startX) > 3) g.moved = true;
+    if (!g.moved) return;
+    // Finger nach rechts: frühere Zeit; nach links: spätere Zeit.
+    const span = Math.max(1, timeStripBounds.x2 - timeStripBounds.x1);
+    simOffsetMinutes += dx / span * TIME_STRIP_HOURS_PER_WIDTH * 60;
+    const formatted = toLocalDateTimeInputValue(getEffectiveNow());
+    if (dateTimeInput?.elt) {
+      syncedInputValue = formatted;
+      ignoreNextInputSync = true;
+      dateTimeInput.elt.value = formatted;
+      setTimeout(() => { ignoreNextInputSync = false; }, 60);
+    }
+    ev.preventDefault();
+  });
+  const finish = (ev) => {
+    if (!timeStripGesture || timeStripGesture.id !== ev.pointerId) return;
+    timeStripGesture = null;
+    if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+    setTimeout(() => { suppressTimeStripClick = false; }, 0);
+  };
+  el.addEventListener('pointerup', finish);
+  el.addEventListener('pointercancel', finish);
+}
+
 // Wiedergabe unterhalb der Himmelsscheibe, unabhängig von der Kopfzeile.
 function positionPlaybackBelowDisc(layout) {
   if (!playBtn || !playSpeedSelect) return;
@@ -11100,6 +11178,7 @@ function setup() {
   const cnv = createCanvas(vw, getCanvasHeight());
   applyScrollablePageStyle(cnv);
   setupOuterZodiacLongPress(cnv);
+  installTimeStripGesture(cnv);
   textFont("sans-serif");
   dailyCardMap = buildDailyCardMap(null);
   setupDateTimeControls();
@@ -11187,6 +11266,7 @@ function keyPressed() {
 }
 
 function mousePressed() {
+  if (suppressTimeStripClick || (timeStripBounds && mouseX >= timeStripBounds.x1 && mouseX <= timeStripBounds.x2 && mouseY >= timeStripBounds.y1 && mouseY <= timeStripBounds.y2)) return;
   handleCanvasPressAt(mouseX, mouseY);
 }
 
@@ -11273,8 +11353,8 @@ function getLayoutMetrics(state, nowForLayout) {
 
   // 3. Sektionen unterhalb der Scheibe
   // Freiraum unter der Scheibe fuer die Planetensymbole und Bedienelemente.
-  const playbackControlsY = discBottom + 0;
-  let y = discBottom + 80;
+  const playbackControlsY = discBottom + 34;
+  let y = discBottom + 114;
   const sections = {};
 
   const wrappedSections = {};
@@ -11377,6 +11457,7 @@ function draw() {
   drawDiscLayer(layout.cx, layout.cy, layout.radius, state, now);
   drawOverlays(layout.cx, layout.cy, layout.radius, layout.ringR, state, now);
   drawOuterZodiac(layout.cx, layout.cy, layout.ringR);
+  drawTimeStrip(layout);
   drawHUD(state, now, layout);
   drawPopups(state, now);
 }
