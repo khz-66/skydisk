@@ -10542,21 +10542,23 @@ async function runMagicScan() {
   const chosenOpName = magicSelect?.elt?.value || OPERATION_RULES[0]?.name || "";
   const horizonDays = getSelectedHorizonDays();
   const signature = JSON.stringify([chosenOpName, horizonDays, activeLocation.lat, activeLocation.lon]);
-  // Regeln nur beim Start einer neuen Suche laden, nicht bei jedem Weiterklicken.
+  // Pro Auswahl und Ausgangszeit genau ein globales Optimum im gesamten Zeitraum.
+  // Wiederholtes Scannen zeigt denselben Treffer statt weitere Treffer zu suchen.
   if (!sequentialSearch.magic || sequentialSearch.magic.signature !== signature) {
     scanStatusText = "Lade Regeln & scanne...";
     await fetchExternalRules();
   }
   const session = sequentialSearchBase("magic", signature);
-  const endMs = session.origin.getTime() + horizonDays * 86400000;
-  const hit = nextSequentialHit(session, state => {
-    const start = state.hits.length ? state.hits[state.hits.length - 1].date : state.origin;
-    const remaining = (endMs - start.getTime()) / 86400000;
-    return remaining > 0 ? findOptimalOperationTime(start, chosenOpName, remaining, 30) : null;
-  });
+  if (!session.exhausted) {
+    const hit = findOptimalOperationTime(session.origin, chosenOpName, horizonDays, 30);
+    session.hits = hit ? [hit] : [];
+    session.index = hit ? 0 : -1;
+    session.exhausted = true;
+  }
+  const hit = session.hits[0] || null;
   if (hit) {
     sequentialJump(hit.date);
-    scanStatusText = `Optimum ${session.index + 1}/${session.hits.length}${session.exhausted ? " (Neustart)" : ""} (${horizonDays}d) · ${chosenOpName}: ${formatDateDE(hit.date)} ${formatTime(hit.date)} · Score ${hit.op.score} [${hit.op.rating}]`;
+    scanStatusText = `Optimum (${horizonDays}d) · ${chosenOpName}: ${formatDateDE(hit.date)} ${formatTime(hit.date)} · Score ${hit.op.score} [${hit.op.rating}]`;
   } else {
     scanStatusText = `Scan (${horizonDays}d) · ${chosenOpName}: kein Kandidat gefunden`;
   }
