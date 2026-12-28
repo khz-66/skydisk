@@ -10495,30 +10495,95 @@ function getSelectedHorizonDays() {
   return found ? found.days : 30;
 }
 
+// Trefferlisten bleiben pro Button erhalten, bis Suchparameter oder manuelle Zeit wechseln.
+const sequentialSearch = { magic: null, planet: null };
+let sequentialSearchJump = false;
+
+function sequentialSearchBase(kind, signature) {
+  const old = sequentialSearch[kind];
+  if (old && old.signature === signature) return old;
+  const fresh = { signature, origin: new Date(getEffectiveNow()), hits: [], index: -1, exhausted: false };
+  sequentialSearch[kind] = fresh;
+  return fresh;
+}
+
+function nextSequentialHit(session, finder) {
+  if (session.index + 1 < session.hits.length) {
+    return session.hits[++session.index];
+  }
+  if (!session.exhausted) {
+    const next = finder(session);
+    if (next) {
+      session.hits.push(next);
+      session.index++;
+      return next;
+    }
+    session.exhausted = true;
+  }
+  if (session.hits.length) {
+    session.index = 0;
+    return session.hits[0];
+  }
+  return null;
+}
+
+function sequentialJump(date) {
+  sequentialSearchJump = true;
+  try { jumpToDateTime(date); }
+  finally { sequentialSearchJump = false; }
+}
+
 async function runMagicScan() {
   if (isPlaying) {
     isPlaying = false;
     lastPlayTickMs = null;
     updatePlayButtonAppearance();
   }
-  scanStatusText = "Lade Regeln & scanne...";
-  await fetchExternalRules();
-
-  const chosenOpName =
-    (magicSelect && magicSelect.elt && magicSelect.elt.value) ||
-    (OPERATION_RULES[0] && OPERATION_RULES[0].name) ||
-    "";
+  const chosenOpName = magicSelect?.elt?.value || OPERATION_RULES[0]?.name || "";
   const horizonDays = getSelectedHorizonDays();
-
-  const searchStart = getEffectiveNow();
-  const bestResult = findOptimalOperationTime(searchStart, chosenOpName, horizonDays, 30);
-
-  if (bestResult) {
-    jumpToDateTime(bestResult.date);
-    scanStatusText = `Optimum (${horizonDays}d) · ${chosenOpName}: ${formatDateDE(bestResult.date)} ${formatTime(bestResult.date)} · Score ${bestResult.op.score} [${bestResult.op.rating}]`;
+  const signature = JSON.stringify([chosenOpName, horizonDays, activeLocation.lat, activeLocation.lon]);
+  // Regeln nur beim Start einer neuen Suche laden, nicht bei jedem Weiterklicken.
+  if (!sequentialSearch.magic || sequentialSearch.magic.signature !== signature) {
+    scanStatusText = "Lade Regeln & scanne...";
+    await fetchExternalRules();
+  }
+  const session = sequentialSearchBase("magic", signature);
+  const endMs = session.origin.getTime() + horizonDays * 86400000;
+  const hit = nextSequentialHit(session, state => {
+    const start = state.hits.length ? state.hits[state.hits.length - 1].date : state.origin;
+    const remaining = (endMs - start.getTime()) / 86400000;
+    return remaining > 0 ? findOptimalOperationTime(start, chosenOpName, remaining, 30) : null;
+  });
+  if (hit) {
+    sequentialJump(hit.date);
+    scanStatusText = `Optimum ${session.index + 1}/${session.hits.length}${session.exhausted ? " (Neustart)" : ""} (${horizonDays}d) · ${chosenOpName}: ${formatDateDE(hit.date)} ${formatTime(hit.date)} · Score ${hit.op.score} [${hit.op.rating}]`;
   } else {
     scanStatusText = `Scan (${horizonDays}d) · ${chosenOpName}: kein Kandidat gefunden`;
   }
+}
+
+function findNextDistinctPlanetHit(session, planet, aspect, endMs) {
+  const stepMs = 30 * 60000;
+  let start = session.hits.length ? session.hits[session.hits.length - 1].date : session.origin;
+  // Einen durchgehenden Aspekt bzw. eine Planetenstunde nur einmal anzeigen.
+  if (session.hits.length) {
+    const previous = session.hits[session.hits.length - 1];
+    let cursor = start.getTime() + stepMs;
+    while (cursor <= endMs) {
+      const state = computeSkyState(new Date(cursor), activeLocation);
+      const same = aspect === "Stunde"
+        ? state.hourPlanet === planet
+        : (state.aspects || []).some(a =>
+            (a.nameA === planet || a.nameB === planet) &&
+            (aspect === "Beliebig" || a.name === aspect) &&
+            (a.nameA === previous.matchedAspect?.nameA && a.nameB === previous.matchedAspect?.nameB && a.name === previous.matchedAspect?.name));
+      if (!same) break;
+      cursor += stepMs;
+    }
+    start = new Date(cursor - stepMs);
+  }
+  const remaining = (endMs - start.getTime()) / 86400000;
+  return remaining > 0 ? findPlanetAspectTime(start, planet, aspect, remaining, 30) : null;
 }
 
 function runPlanetAspectScan() {
@@ -10530,24 +10595,23 @@ function runPlanetAspectScan() {
   const chosenPlanet = hourPlanetSelect?.elt?.value || "Merkur";
   const chosenAspect = aspectSelect?.elt?.value || "Beliebig";
   const horizonDays = getSelectedHorizonDays();
-  const searchStart = getEffectiveNow();
-
-  const hit = findPlanetAspectTime(searchStart, chosenPlanet, chosenAspect, horizonDays, 30);
-
+  const signature = JSON.stringify([chosenPlanet, chosenAspect, horizonDays, activeLocation.lat, activeLocation.lon]);
+  const session = sequentialSearchBase("planet", signature);
+  const endMs = session.origin.getTime() + horizonDays * 86400000;
+  const hit = nextSequentialHit(session, state =>
+    findNextDistinctPlanetHit(state, chosenPlanet, chosenAspect, endMs));
   if (hit) {
-    jumpToDateTime(hit.date);
+    sequentialJump(hit.date);
     const dateSummary = `${formatDateDE(hit.date)} ${formatTime(hit.date)}`;
+    const prefix = `Treffer ${session.index + 1}${session.exhausted ? " (Neustart)" : ""}: `;
     if (hit.mode === "Stunde") {
-      scanStatusText = `Nächste Planetenstunde ${chosenPlanet}: ${hit.state.hourLabel} am ${dateSummary}`;
+      scanStatusText = `${prefix}Planetenstunde ${chosenPlanet}: ${hit.state.hourLabel} am ${dateSummary}`;
     } else {
       const a = hit.matchedAspect;
-      scanStatusText = `Nächster Aspekt ${chosenPlanet}: ${a.symA} ${a.nameA} ${a.sym} ${a.symB} ${a.nameB} (${a.name}) am ${dateSummary}`;
+      scanStatusText = `${prefix}Aspekt ${chosenPlanet}: ${a.symA} ${a.nameA} ${a.sym} ${a.symB} ${a.nameB} (${a.name}) am ${dateSummary}`;
     }
   } else {
-    const target = chosenAspect === "Stunde"
-      ? `Planetenstunde ${chosenPlanet}`
-      : `Aspekt ${chosenPlanet}${chosenAspect === "Beliebig" ? "" : ` (${chosenAspect})`}`;
-    scanStatusText = `Kein Treffer (${horizonDays}d) für ${target}`;
+    scanStatusText = `Kein Treffer (${horizonDays}d) für ${chosenAspect === "Stunde" ? `Planetenstunde ${chosenPlanet}` : `Aspekt ${chosenPlanet} (${chosenAspect})`}`;
   }
 }
 
@@ -11022,6 +11086,16 @@ function setupDateTimeControls() {
     horizonSelect.option(h.label);
   }
   horizonSelect.selected(SCAN_HORIZONS[1].label);
+
+  // Manuelle Zeitänderungen starten die Trefferfolgen neu.
+  if (dateTimeInput?.elt) {
+    dateTimeInput.elt.addEventListener("change", () => {
+      if (!sequentialSearchJump) {
+        sequentialSearch.magic = null;
+        sequentialSearch.planet = null;
+      }
+    });
+  }
 
   scanBtn = createButton("Scan");
   if (scanBtn?.elt) {
@@ -12035,7 +12109,7 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
   strokeWeight(0.8);
   circle(0, 0, ringR * 2);
 
-  for (const asp of state.aspects.slice(0, 5)) {
+  for (const asp of state.aspects) {
     const p1 = lonToRingPoint(asp.lonA, ringR);
     const p2 = lonToRingPoint(asp.lonB, ringR);
     const [cr, cg, cb] = asp.col;
