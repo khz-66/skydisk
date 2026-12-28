@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anleitung: magie-regeln.json</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f2f5fa;
+    color: #243247;
+    line-height: 1.65;
+    margin: 0;
+    padding: 20px;
+  }
+
+  main {
+    max-width: 950px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+  }
+
+  h1 {
+    color: #183c5c;
+  }
+
+  h2 {
+    color: #245b7a;
+    border-bottom: 2px solid #d6e4ef;
+    padding-bottom: 7px;
+    margin-top: 35px;
+  }
+
+  h3 {
+    color: #147c78;
+  }
+
+  pre {
+    background: #17263b;
+    color: #f0f6ff;
+    padding: 18px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13px;
+  }
+
+  code {
+    font-family: Consolas, monospace;
+  }
+
+  p code, li code, td code {
+    background: #e9eff5;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    border: 1px solid #d5e0e9;
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: #e6f0f7;
+  }
+
+  .factor {
+    background: #f4f8fa;
+    border-left: 4px solid #168b87;
+    padding: 12px 18px;
+    margin: 15px 0;
+    border-radius: 6px;
+  }
+
+  .note {
+    background: #fff4d6;
+    border-left: 4px solid #d5a12c;
+    padding: 15px;
+    margin: 20px 0;
+  }
+
+  @media(max-width: 600px) {
+    body { padding: 5px; }
+    main { padding: 15px; }
+    pre { font-size: 11px; }
+  }
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>Anleitung zu magie-regeln.json</h1>
+
+<p>
+Diese Datei steuert die Bewertung magischer Operationen
+durch den Magie-Scanner.
+</p>
+
+<p>
+Sie bestimmt, welche astronomischen, astrologischen
+und zeitlichen Bedingungen berücksichtigt werden
+und wie viele Punkte sie erhalten.
+</p>
+
+<h2>1. Aufbau der JSON-Datei</h2>
+
+<pre><code>{
+  "version": 2,
+  "description": "Meine magischen Bewertungsregeln",
+  "operations": [
+    {
+      "name": "Beispieloperation",
+      "minGoodScore": 3,
+      "factors": []
+    }
+  ]
+}</code></pre>
+
+<table>
+<tr><th>Schlüssel</th><th>Bedeutung</th></tr>
+<tr><td>version</td><td>Versionsangabe der Regeldatei.</td></tr>
+<tr><td>description</td><td>Freier Beschreibungstext.</td></tr>
+<tr><td>operations</td><td>Liste der magischen Operationen.</td></tr>
+<tr><td>name</td><td>Name der Operation.</td></tr>
+<tr><td>minGoodScore</td><td>Mindestpunktzahl für die Bewertung „gut“.</td></tr>
+<tr><td>factors</td><td>Liste der Bewertungsfaktoren.</td></tr>
+<tr><td>kind</td><td>Art des Faktors.</td></tr>
+<tr><td>match</td><td>Werte, bei denen der Faktor zutrifft.</td></tr>
+<tr><td>weight</td><td>Punktzahl bei einem Treffer.</td></tr>
+<tr><td>label</td><td>Beschreibung für die Scan-Anzeige.</td></tr>
+</table>
+
+<h2>2. Vollständig erklärter Beispieleintrag</h2>
+
+<pre><code>{
+  "name": "Sonnenritual",
+  "minGoodScore": 4,
+  "factors": [
+    {
+      "kind": "hourPlanet",
+      "match": ["Sonne", "Jupiter"],
+      "weight": 2,
+      "label": "Sonnen- oder Jupiterstunde"
+    },
+    {
+      "kind": "sunSign",
+      "match": ["Widder", "Löwe", "Schütze"],
+      "weight": 2,
+      "label": "Traditionelles Feuerzeichen"
+    },
+    {
+      "kind": "sunConstellation",
+      "match": ["Löwe", "Jungfrau"],
+      "weight": 1,
+      "label": "Astronomisches Sonnensternbild"
+    },
+    {
+      "kind": "moon",
+      "match": ["new"],
+      "weight": -1,
+      "label": "Neumond"
+    },
+    {
+      "kind": "time",
+      "match": ["day"],
+      "weight": 1,
+      "label": "Tageslicht"
+    }
+  ]
+}</code></pre>
+
+<h3>Erklärung</h3>
+
+<ul>
+<li>Sonnen- oder Jupiterstunde: +2 Punkte.</li>
+<li>Traditionell Widder, Löwe oder Schütze: +2 Punkte.</li>
+<li>Astronomisch Löwe oder Jungfrau: +1 Punkt.</li>
+<li>Neumond: −1 Punkt.</li>
+<li>Tageslicht: +1 Punkt.</li>
+</ul>
+
+<div class="note">
+<b>Beispielrechnung:</b><br>
+Sonnenstunde +2<br>
+Traditionell Löwe +2<br>
+Astronomisch Jungfrau +1<br>
+Kein Neumond 0<br>
+Tageslicht +1<br><br>
+<b>Gesamt: 6 Punkte</b><br>
+Bewertung: gut.
+</div>
+
+<p>
+Innerhalb eines match-Arrays genügt ein Treffer.
+Der Faktor wird dabei nur einmal gewertet.
+Mehrere unterschiedliche Faktoren werden addiert.
+</p>
+
+<h2>3. Alle unterstützten Faktorarten</h2>
+
+<div class="factor">
+<h3>hourPlanet</h3>
+<p>Prüft den Herrscher der aktuellen Planetenstunde.</p>
+<p><b>Werte:</b> Sonne, Mond, Merkur, Venus,
+Mars, Jupiter, Saturn.</p>
+<pre><code>"kind": "hourPlanet",
+"match": ["Sonne", "Jupiter"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>dayPlanet</h3>
+<p>Prüft den Herrscher des Planetentages.</p>
+<p><b>Werte:</b> Sonne, Mond, Merkur, Venus,
+Mars, Jupiter, Saturn.</p>
+<pre><code>"kind": "dayPlanet",
+"match": ["Venus"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>planetAspect</h3>
+<p>
+Prüft einen bestimmten Aspekt zwischen zwei
+Himmelskörpern.
+</p>
+<p>
+Die Reihenfolge der beiden Körper ist beliebig.
+</p>
+<p>
+Beispiele für Aspektnamen:
+Konjunktion, Sextil, Quadrat, Trigon, Opposition.
+</p>
+<pre><code>"kind": "planetAspect",
+"match": [
+  "Trigon Sonne Jupiter",
+  "Konjunktion Mond Merkur"
+]</code></pre>
+</div>
+
+<div class="factor">
+<h3>aspect</h3>
+<p>
+Prüft, ob ein bestimmter Aspekt zwischen
+irgendwelchen Himmelskörpern vorhanden ist.
+</p>
+<pre><code>"kind": "aspect",
+"match": ["Trigon", "Sextil"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>element</h3>
+<p>
+Prüft das Element des traditionellen Sonnenzeichens.
+</p>
+<p><b>Werte:</b> Feuer, Erde, Luft, Wasser.</p>
+<pre><code>"kind": "element",
+"match": ["Feuer"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>sunSign</h3>
+<p>
+Prüft das traditionelle tropische Sonnenzeichen.
+</p>
+<p>
+<b>Werte:</b><br>
+Widder, Stier, Zwillinge, Krebs, Löwe,
+Jungfrau, Waage, Skorpion, Schütze,
+Steinbock, Wassermann, Fische.
+</p>
+<pre><code>"kind": "sunSign",
+"match": ["Widder", "Löwe"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>sunConstellation</h3>
+<p>
+Prüft das astronomische Sonnensternbild.
+</p>
+<p>
+Der Sketch verwendet die hinterlegten
+IAU-Sternbildgrenzen für das Bezugsjahr 2026.
+</p>
+<p>
+<b>Werte:</b> Die zwölf Tierkreissternbilder
+sowie Schlangenträger.
+</p>
+<pre><code>"kind": "sunConstellation",
+"match": [
+  "Jungfrau",
+  "Schlangenträger"
+]</code></pre>
+</div>
+
+<div class="factor">
+<h3>astronomicalElement</h3>
+<p>
+Prüft das Element des astronomischen
+Sonnensternbilds.
+</p>
+<p><b>Werte:</b> Feuer, Erde, Luft, Wasser.</p>
+<p>
+Für Schlangenträger existiert im Sketch
+keine Elementzuordnung.
+</p>
+<pre><code>"kind": "astronomicalElement",
+"match": ["Wasser"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>moon</h3>
+<p>Prüft die Mondkategorie.</p>
+
+<table>
+<tr><th>Wert</th><th>Bedeutung</th></tr>
+<tr><td>new</td><td>Neumondbereich</td></tr>
+<tr><td>waxing</td><td>Zunehmender Mond</td></tr>
+<tr><td>full</td><td>Vollmondbereich</td></tr>
+<tr><td>waning</td><td>Abnehmender Mond</td></tr>
+</table>
+
+<pre><code>"kind": "moon",
+"match": ["waxing", "full"]</code></pre>
+
+<p>
+Die Kategorien werden aus dem Winkelabstand
+zwischen Sonne und Mond berechnet.
+</p>
+</div>
+
+<div class="factor">
+<h3>time</h3>
+<p>Prüft die Tageszeit.</p>
+
+<table>
+<tr><th>Wert</th><th>Bedeutung</th></tr>
+<tr><td>day</td><td>Tag</td></tr>
+<tr><td>night</td><td>Nacht</td></tr>
+<tr><td>twilight</td><td>Dämmerungsfenster</td></tr>
+</table>
+
+<p>
+Das Dämmerungsfenster umfasst jeweils
+45 Minuten vor und nach Sonnenaufgang
+beziehungsweise Sonnenuntergang.
+</p>
+
+<pre><code>"kind": "time",
+"match": ["night", "twilight"]</code></pre>
+</div>
+
+<div class="factor">
+<h3>event</h3>
+<p>
+Prüft aktive Ereignisse aus dem Ereignis-Cache.
+</p>
+
+<p>Verfügbare Suchfelder:</p>
+
+<ul>
+<li><code>typ:</code> Ereignistyp</li>
+<li><code>titel:</code> Ereignistitel</li>
+<li><code>vermerk:</code> Ereignisvermerk</li>
+</ul>
+
+<p>
+Ohne Präfix wird automatisch das Feld
+<code>typ</code> verwendet.
+</p>
+
+<pre><code>"kind": "event",
+"match": [
+  "typ:Finsternis",
+  "titel:Mein Merktag"
+]</code></pre>
+
+<p>
+Nur während ihrer gespeicherten Gültigkeit
+aktive Ereignisse werden berücksichtigt.
+</p>
+</div>
+
+<h2>4. Punkteberechnung</h2>
+
+<p>
+Alle zutreffenden Faktoren werden addiert.
+Nicht zutreffende Faktoren erhalten null Punkte.
+</p>
+
+<table>
+<tr><th>Bewertung</th><th>Bedingung</th></tr>
+<tr>
+<td>Gut</td>
+<td>Score ≥ minGoodScore</td>
+</tr>
+<tr>
+<td>Mäßig</td>
+<td>Score ≥ 1 und unter minGoodScore</td>
+</tr>
+<tr>
+<td>Verhalten</td>
+<td>Score &lt; 1</td>
+</tr>
+</table>
+
+<p>
+In der Detailanzeige erscheinen höchstens
+die ersten drei zutreffenden Faktoren.
+Weitere Faktoren werden trotzdem mitgerechnet.
+</p>
+
+<h2>5. Traditionelle und astronomische Sonnenzeichen</h2>
+
+<p>
+Die beiden Systeme können unabhängig
+voneinander bewertet werden.
+</p>
+
+<ul>
+<li>
+<code>sunSign</code>:
+Traditionelles Sonnenzeichen mit zwölf
+gleich großen 30-Grad-Abschnitten.
+</li>
+
+<li>
+<code>sunConstellation</code>:
+Astronomisches Sonnensternbild nach den
+im Sketch hinterlegten IAU-Grenzen.
+</li>
+
+<li>
+<code>element</code>:
+Element des traditionellen Sonnenzeichens.
+</li>
+
+<li>
+<code>astronomicalElement</code>:
+Element des astronomischen Sonnensternbilds.
+</li>
+</ul>
+
+<div class="note">
+<b>Wichtig:</b><br>
+Traditionelles und astronomisches Sonnenzeichen
+können gleichzeitig Punkte liefern.
+
+Die astronomischen Grenzen werden im Sketch
+nicht jährlich neu berechnet.
+
+Für Schlangenträger ist kein Element hinterlegt.
+</div>
+
+<h2>6. Bearbeiten der Regeldatei</h2>
+
+<ol>
+<li>Eine Sicherheitskopie der JSON-Datei anlegen.</li>
+<li>Die gewünschte Operation suchen.</li>
+<li>Faktoren hinzufügen, ändern oder entfernen.</li>
+<li>Auf korrekte Kommas und Anführungszeichen achten.</li>
+<li>Die Datei als <code>magie-regeln.json</code> speichern.</li>
+<li>Sketch beziehungsweise Regeldatei neu laden.</li>
+<li>Die Bewertung mit bekannten Bedingungen testen.</li>
+</ol>
+
+<h2>7. Wichtige Hinweise</h2>
+
+<ul>
+<li>
+JSON erlaubt keine Kommentare innerhalb der Datei.
+</li>
+
+<li>
+Zeichenketten müssen in doppelten
+Anführungszeichen stehen.
+</li>
+
+<li>
+Nach dem letzten Element einer Liste
+darf kein Komma stehen.
+</li>
+
+<li>
+Positive Gewichte erhöhen die Bewertung.
+</li>
+
+<li>
+Negative Gewichte vermindern die Bewertung.
+</li>
+
+<li>
+Unbekannte Faktorarten werden nicht gewertet.
+</li>
+
+<li>
+Die neuen Faktoren
+<code>sunSign</code>,
+<code>sunConstellation</code> und
+<code>astronomicalElement</code>
+benötigen den erweiterten Sketch.
+</li>
+</ul>
+
+<div class="note">
+<b>Hinweis zur Interpretation:</b><br>
+Der Magie-Scanner verwendet eine frei konfigurierbare,
+symbolische Bewertungslogik. Seine Punktzahlen
+sind keine wissenschaftlichen Nachweise
+magischer Wirksamkeit.
+</div>
+
+</main>
+</body>
+</html>

@@ -11586,10 +11586,12 @@ function drawSunZodiacConstellation(centerX, centerY, boxW, boxH, signName, sign
     circle(sx, sy, starDiameter);
   }
 
-  fill(248, 214, 118, isSelected ? 255 : 200);
-  textAlign(LEFT, TOP);
-  textSize(max(13, min(19, boxH * 0.36)));
-  text(signSym, -boxW * 0.47, -boxH * 0.47);
+  // Traditionelle Glyphe mit Abstand rechts neben der Sternfigur, dezent wie im aeusseren Tierkreis.
+  noStroke();
+  fill(248, 215, 132, isSelected ? 205 : 145);
+  textAlign(CENTER, CENTER);
+  textSize(max(20, min(32, boxH * 0.43)));
+  text(signSym, boxW * 0.5 + max(14, boxW * 0.12), 0);
 
   if (isSelected) {
     fill(255, 236, 165);
@@ -11790,8 +11792,9 @@ const edgeFlickerAlpha =
   motiveHitboxes.push({ id: "moon", x: cx + moonX, y: cy + moonY, hitR: r * 0.24 });
 
   const signIdx = floor((((state.sunLon % 360) + 360) % 360) / 30);
-  const signName = zodiacConstellationAtLongitude(state.sunLon);
-  const signSym = (OUTER_ZODIAC.find(item => item[0] === signName) || [null, ""])[1];
+  // Die Himmelsscheibe verwendet das traditionelle 30-Grad-Sonnenzeichen.
+  const signName = ZODIAC[signIdx];
+  const signSym = ZODIAC_SYMS[signIdx];
   const constX = r * 0.02;
   const constY = -r * 0.50;
   const constW = r * 0.58;
@@ -12408,6 +12411,17 @@ function factorMatches(factor, state, now) {
       );
     case "aspect":
       return state.aspects.some(a => list.includes(a.name));
+    case "sunSign":
+      // Traditionelles tropisches Sonnenzeichen (12 gleich grosse Abschnitte).
+      return list.includes(ZODIAC[signIdx]);
+    case "sunConstellation":
+      // Astronomische IAU-Sternbildregion, einschliesslich Schlangentraeger.
+      return list.includes(zodiacConstellationAtLongitude(state.sunLon));
+    case "astronomicalElement": {
+      const constellation = zodiacConstellationAtLongitude(state.sunLon);
+      const element = ZODIAC_ELEMENTS[constellation];
+      return element !== undefined && list.includes(element);
+    }
     case "element":
       return list.includes(sunElement);
     case "moon":
