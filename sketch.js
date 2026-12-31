@@ -11791,7 +11791,7 @@ const edgeFlickerAlpha =
   circle(0, 0, r * 1.88);
 
   noFill();
-  stroke(196, 154, 72, 210);
+  stroke(196, 154, 72, 100);
   strokeWeight(2.2);
   circle(0, 0, r * 2);
 
@@ -12207,7 +12207,7 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
   translate(cx, cy);
 
   noFill();
-  stroke(120, 145, 175, 200);
+  stroke(120, 145, 175, 150);
   strokeWeight(0.8);
   circle(0, 0, ringR * 2);
 
@@ -12325,12 +12325,13 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
 
   const hasActiveEvent = (cachedEvents?.items || []).some(item => isEventActiveAt(item, now));
   if (hasActiveEvent) {
+    // Dezente hellgoldene Aura unmittelbar um die Scheibe.
     noFill();
-    stroke(215, 120, 95, 140);
-    strokeWeight(1.4);
-    setLineDash([6, 6]);
-    circle(0, 0, ringR * 2 + 36);
-    setLineDash([]);
+    for (let i = 7; i >= 1; i--) {
+      stroke(245, 211, 126, 5 + (8 - i) * 8);
+      strokeWeight(5);
+      circle(0, 0, (r + i * 4) * 2);
+    }
   }
 
   pop();
