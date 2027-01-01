@@ -11417,7 +11417,7 @@ function getLayoutMetrics(state, nowForLayout) {
   // 1. Kopfzeile
   const headerTop = topBarHeight + 16;
   const locationHeader = `${activeLocation.name} (${activeLocation.lat.toFixed(2)}°, ${activeLocation.lon.toFixed(2)}°) · ${formatDateDE(nowForLayout)} ${formatTime(nowForLayout)} [${customDateTime ? "SIM" : "LIVE"}]`;
-  const headerLocationLines = wrapTextLines(locationHeader, contentW, fs + 0.5);
+  const headerLocationLines = wrapTextLines(locationHeader, contentW, fs - 0.5);
   const headerNoonLines = wrapTextLines(`Wahrer Mittag: ${formatTime(state.trueNoon)}   ·   Wahre Mitternacht: ${formatTime(state.trueMidnight)}`, contentW, fs - 0.5);
   const headerLinesCount = headerLocationLines.length + headerNoonLines.length + statusLines.length;
   const headerBottom = headerTop + headerLinesCount * lineH + 12;
@@ -12935,7 +12935,7 @@ function drawHUD(state, now, layout) {
 
   // Kopfzeile
   fill(242, 246, 252);
-  textSize(fs + 0.5);
+  textSize(fs - 0.5);
   layout.headerLocationLines.forEach((line, i) => text(line, pad, headerTop + i * lineH));
   const noonY = headerTop + layout.headerLocationLines.length * lineH;
   fill(185, 202, 222);
