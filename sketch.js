@@ -11942,7 +11942,8 @@ function drawDiscLayer(cx, cy, r, state, now) {
   const isActiveDate = !customDateTime && simOffsetMinutes === 0;
   const edgeFlickerWave = 0.5 + 0.5 * sin(frameCount * 0.09) * cos(frameCount * 0.19);
 const edgeFlickerAlpha =
-  40 + 215 * abs(sin(frameCount * 0.1));
+  90 + 50* abs(sin(frameCount * 0.2));
+
 
 
 
