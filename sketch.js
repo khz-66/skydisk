@@ -11206,14 +11206,6 @@ function handleCanvasPressAt(px, py) {
 
   lastClickPos = { x: px, y: py };
 
-  // Eigene Trefferzone ausserhalb der Planeten-Symbole.
-  const ringDistance = dist(px, py, discGeom.cx, discGeom.cy);
-  const outerRadius = getOuterZodiacRadius(discGeom.ringR);
-  if (abs(ringDistance - outerRadius) < 24) {
-    // Kurze und lange Beruehrungen werden von den Pointer-Events unterschieden.
-    return;
-  }
-
   for (const box of symbolHitboxes) {
     if (dist(px, py, box.x, box.y) <= box.hitR + 10) {
       selectedBodyName = (selectedBodyName === box.name) ? null : box.name;
@@ -11254,6 +11246,12 @@ function handleCanvasPressAt(px, py) {
       return;
     }
   }
+
+  // Tierkreisring erst nach den eigentlichen Symbol-Treffern abfangen.
+  // Andernfalls blockiert seine breite Zone überlappende Planeten.
+  const ringDistance = dist(px, py, discGeom.cx, discGeom.cy);
+  const outerRadius = getOuterZodiacRadius(discGeom.ringR);
+  if (abs(ringDistance - outerRadius) < 24) return;
 
   selectedBodyName = null;
   selectedMotive = null;
@@ -11394,6 +11392,26 @@ function touchStarted(event) {
     tarotIgnoreMouseUntil = Date.now() + 1000;
     event.preventDefault();
     return false;
+  }
+  // p5.js ruft bei vorhandener touchStarted()-Funktion auf Touchscreens
+  // mousePressed() NICHT auf. Deshalb interaktive Trefferzonen direkt bedienen.
+  // Leere Scheibe, Zeitstreifen und Tierkreisring bleiben bei ihren
+  // separaten Pointer-Gesten (inklusive Langdruck).
+  if (Date.now() >= tarotIgnoreMouseUntil &&
+      !suppressTimeStripClick &&
+      !(timeStripBounds && x >= timeStripBounds.x1 && x <= timeStripBounds.x2 &&
+        y >= timeStripBounds.y1 && y <= timeStripBounds.y2)) {
+    const hit = symbolHitboxes.some(b => dist(x, y, b.x, b.y) <= b.hitR + 10) ||
+      legendHitboxes.some(b => x >= b.x - 6 && x <= b.x + b.w + 6 &&
+                              y >= b.y - 6 && y <= b.y + b.h + 6) ||
+      nodeHitboxes.some(b => dist(x, y, b.x, b.y) <= b.hitR + 10) ||
+      motiveHitboxes.some(b => dist(x, y, b.x, b.y) <= b.hitR + 6);
+    if (hit) {
+      handleCanvasPressAt(x, y);
+      tarotIgnoreMouseUntil = Date.now() + 700; // synthetischen Maus-Klick vermeiden
+      event.preventDefault();
+      return false;
+    }
   }
 }
 function touchEnded(event) {
