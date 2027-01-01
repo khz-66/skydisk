@@ -318,20 +318,38 @@ zwischen Sonne und Mond berechnet.
 </div>
 <div class="factor">
 <h3>time</h3>
-<p>Prüft die Tageszeit.</p>
+<p>Prüft die Tageszeit anhand von Sonnenaufgang und Sonnenuntergang.</p>
 <table>
 <tr><th>Wert</th><th>Bedeutung</th></tr>
-<tr><td>day</td><td>Tag</td></tr>
-<tr><td>night</td><td>Nacht</td></tr>
-<tr><td>twilight</td><td>Dämmerungsfenster</td></tr>
+<tr><td><code>day</code></td><td>Tag außerhalb der Dämmerungsfenster</td></tr>
+<tr><td><code>night</code></td><td>Nacht außerhalb der Dämmerungsfenster</td></tr>
+<tr><td><code>dawn</code></td><td>Morgendämmerung: 45 Minuten vor bis 45 Minuten nach Sonnenaufgang</td></tr>
+<tr><td><code>dusk</code></td><td>Abenddämmerung: 45 Minuten vor bis 45 Minuten nach Sonnenuntergang</td></tr>
+<tr><td><code>twilight</code></td><td>Sammelbegriff für <code>dawn</code> und <code>dusk</code> (weiterhin unterstützt)</td></tr>
 </table>
-<p>
-Das Dämmerungsfenster umfasst jeweils
-45 Minuten vor und nach Sonnenaufgang
-beziehungsweise Sonnenuntergang.
-</p>
-<pre><code>"kind": "time",
-"match": ["night", "twilight"]</code></pre>
+<p>Die Zeitkategorien <code>dawn</code> und <code>dusk</code> werden im erweiterten Sketch getrennt ermittelt. <code>twilight</code> trifft auf beide zu und hält ältere Regeln kompatibel. Innerhalb von <code>match</code> genügt ein Treffer; derselbe Faktor erhält seine Punkte nicht mehrfach.</p>
+<p><b>Beispiel: nur Morgendämmerung</b></p>
+<pre><code>{
+  "kind": "time",
+  "match": ["dawn"],
+  "weight": 2,
+  "label": "Morgendämmerung"
+}</code></pre>
+<p><b>Beispiel: nur Abenddämmerung</b></p>
+<pre><code>{
+  "kind": "time",
+  "match": ["dusk"],
+  "weight": 1,
+  "label": "Abenddämmerung"
+}</code></pre>
+<p><b>Beispiel: Nacht oder eine der beiden Dämmerungen</b></p>
+<pre><code>{
+  "kind": "time",
+  "match": ["night", "twilight"],
+  "weight": 1,
+  "label": "Nacht/Dämmerung"
+}</code></pre>
+<p>Alternativ kann die letzte <code>match</code>-Liste ausdrücklich <code>["night", "dawn", "dusk"]</code> enthalten. Beide Schreibweisen prüfen dieselben Zeitbereiche.</p>
 </div>
 <div class="factor">
 <h3>event</h3>

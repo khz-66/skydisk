@@ -12845,9 +12845,8 @@ function getMoonCategory(elongationDeg) {
 function getTimeCategory(now, state) {
   const twilightWindowMs = 45 * 60000;
   const t = now.getTime();
-  const inTwilight = abs(t - state.sunrise.getTime()) <= twilightWindowMs ||
-    abs(t - state.sunset.getTime()) <= twilightWindowMs;
-  if (inTwilight) return "twilight";
+  if (abs(t - state.sunrise.getTime()) <= twilightWindowMs) return "dawn";
+  if (abs(t - state.sunset.getTime()) <= twilightWindowMs) return "dusk";
   if (t >= state.sunrise.getTime() && t < state.sunset.getTime()) return "day";
   return "night";
 }
@@ -12937,7 +12936,9 @@ function factorMatches(factor, state, now) {
     case "moon":
       return list.includes(moonCat);
     case "time":
-      return list.includes(timeCat);
+      // "twilight" bleibt als Sammelbegriff fuer dawn und dusk kompatibel.
+      return list.includes(timeCat) ||
+        ((timeCat === "dawn" || timeCat === "dusk") && list.includes("twilight"));
     case "event": {
       // Ereignisse nur während ihrer Gültigkeit berücksichtigen.
       // Ohne Präfix wird nach typ gesucht; mit typ:/titel:/vermerk: gezielt.

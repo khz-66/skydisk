@@ -74,7 +74,9 @@
           "kind": "time",
           "match": [
             "night",
-            "twilight"
+            "twilight",
+            "dawn",
+            "dusk"
           ],
           "weight": 1,
           "label": "Nacht/Dämmerung"
@@ -153,7 +155,9 @@
           "kind": "time",
           "match": [
             "night",
-            "twilight"
+            "twilight",
+            "dawn",
+            "dusk"
           ],
           "weight": 2,
           "label": "Nacht/Dämmerung"
@@ -224,7 +228,9 @@
           "kind": "time",
           "match": [
             "day",
-            "twilight"
+            "twilight",
+            "dawn",
+            "dusk"
           ],
           "weight": 1,
           "label": "Tag/Dämmerung"
@@ -509,7 +515,9 @@
           "kind": "time",
           "match": [
             "night",
-            "twilight"
+            "twilight",
+            "dawn",
+            "dusk"
           ],
           "weight": 2,
           "label": "Nacht/Dämmerung"
@@ -632,7 +640,9 @@
           "kind": "time",
           "match": [
             "night",
-            "twilight"
+            "twilight",
+            "dawn",
+            "dusk"
           ],
           "weight": 1,
           "label": "Nacht/Dämmerung"
@@ -690,7 +700,9 @@
           "kind": "time",
           "match": [
             "day",
-            "twilight"
+            "twilight",
+            "dawn",
+            "dusk"
           ],
           "weight": 1,
           "label": "Tag/Dämmerung"
