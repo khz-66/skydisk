@@ -12391,14 +12391,15 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
 
   const hasActiveEvent = (cachedEvents?.items || []).some(item => isEventActiveAt(item, now));
   if (hasActiveEvent) {
-    // Dezente hellgoldene Aura unmittelbar um die Scheibe.
-    noFill();
-    for (let i = 7; i >= 1; i--) {
-      stroke(245, 211, 126, 5 + (8 - i) * 8);
-      strokeWeight(5);
-      circle(0, 0, (r + i * 4) * 2);
-    }
+  noFill();
+
+  for (let i = 24; i >= 1; i--) {
+    stroke(245, 211, 126, 7);
+    strokeWeight(5);
+    circle(0, 0, (r + i * 0.8) * 2);
   }
+}
+
 
   pop();
 }
