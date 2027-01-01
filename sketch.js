@@ -6,6 +6,78 @@ let showAspectLines = true; // Langes Druecken auf freie Scheibenflaeche schalte
 let emptyDiscPress = null;
 const ASPECT_LONG_PRESS_MS = 650;
 const OUTER_ZODIAC_LONG_PRESS_MS = 650;
+// Ereignisliste: fuenf sichtbare Zeilen, automatischer Datumsfokus und manuelles Scrollen.
+const EVENT_VISIBLE_ROWS = 5;
+let eventScrollOffset = 0;
+let eventFocusDate = "";
+let eventManualScroll = false;
+let eventScrollBounds = null;
+let eventTouchStart = null;
+
+function eventStartDate(item, year) {
+  let raw = String(item.datum || item.von || "").trim();
+  if (/^\d{2}-\d{2}$/.test(raw)) raw = `${year}-${raw}`;
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? new Date(+match[1], +match[2] - 1, +match[3]).getTime() : Infinity;
+}
+function eventOrderedItems(now) {
+  const year = now.getFullYear();
+  return (cachedEvents?.items || []).slice().sort((a, b) => eventStartDate(a, year) - eventStartDate(b, year));
+}
+function eventSyncFocus(now, items) {
+  const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  if (key !== eventFocusDate) {
+    eventFocusDate = key;
+    eventManualScroll = false;
+  }
+  if (!eventManualScroll) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    let idx = items.findIndex(item => eventStartDate(item, now.getFullYear()) >= today);
+    const active = items.findIndex(item => isEventActiveAt(item, now));
+    if (active >= 0) idx = active;
+    if (idx < 0) idx = Math.max(0, items.length - EVENT_VISIBLE_ROWS);
+    eventScrollOffset = Math.max(0, Math.min(idx, items.length - EVENT_VISIBLE_ROWS));
+  }
+  eventScrollOffset = Math.max(0, Math.min(eventScrollOffset, Math.max(0, items.length - EVENT_VISIBLE_ROWS)));
+}
+function eventScrollBy(delta) {
+  const count = (cachedEvents?.items || []).length;
+  eventScrollOffset = Math.max(0, Math.min(Math.max(0, count - EVENT_VISIBLE_ROWS), eventScrollOffset + delta));
+  eventManualScroll = true;
+}
+function eventScrollHit(x, y) {
+  const b = eventScrollBounds;
+  return !!b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+}
+function installEventScroll(canvas) {
+  const elt = canvas.elt;
+  elt.addEventListener("wheel", e => {
+    const r = elt.getBoundingClientRect();
+    if (!eventScrollHit((e.clientX-r.left)*width/r.width, (e.clientY-r.top)*height/r.height)) return;
+    e.preventDefault();
+    eventScrollBy(Math.sign(e.deltaY) * Math.max(1, Math.round(Math.abs(e.deltaY)/45)));
+  }, { passive: false });
+  elt.addEventListener("touchstart", e => {
+    const t=e.touches[0]; if (!t) return;
+    const r=elt.getBoundingClientRect();
+    const x=(t.clientX-r.left)*width/r.width, y=(t.clientY-r.top)*height/r.height;
+    eventTouchStart = eventScrollHit(x,y) ? { y:t.clientY, remainder:0 } : null;
+  }, { passive: true });
+  elt.addEventListener("touchmove", e => {
+    if (!eventTouchStart || !e.touches[0]) return;
+    e.preventDefault();
+    const r=elt.getBoundingClientRect();
+    const dy=(eventTouchStart.y-e.touches[0].clientY)*height/r.height + eventTouchStart.remainder;
+    const line=eventScrollBounds?.lineH || 20;
+    const steps=Math.trunc(dy/line);
+    if (steps) eventScrollBy(steps);
+    eventTouchStart.remainder=dy-steps*line;
+    eventTouchStart.y=e.touches[0].clientY;
+  }, { passive: false });
+  elt.addEventListener("touchend", () => { eventTouchStart=null; });
+  elt.addEventListener("touchcancel", () => { eventTouchStart=null; });
+}
+
 let cachedEvents = {
   updated: "lokaler Fallback",
   status: "Experimentell",
@@ -11264,6 +11336,7 @@ function setup() {
   const vw = document.documentElement.clientWidth || windowWidth;
   const cnv = createCanvas(vw, getCanvasHeight());
   applyScrollablePageStyle(cnv);
+  installEventScroll(cnv);
   setupOuterZodiacLongPress(cnv);
   setupEmptyDiscLongPress(cnv);
   installTimeStripGesture(cnv);
@@ -11661,7 +11734,7 @@ function getLayoutMetrics(state, nowForLayout) {
   }
 
   sections.events = { y, title: "EREIGNISSE" };
-  const eventCount = max(1, (cachedEvents?.items || []).length);
+  const eventCount = EVENT_VISIBLE_ROWS;
   y += lineH * (1 + eventCount) + secGap;
 
   sections.symbols = { y, title: "SYMBOLE & PLANETEN (TIPPEN FÜR DETAILS)" };
@@ -13193,18 +13266,34 @@ function drawHUD(state, now, layout) {
     const statusTag = cachedEvents?.status ? ` [${cachedEvents.status}]` : "";
     drawSectionHeading(`${sections.events.title}${statusTag}`, pad, y0, fs, contentW);
     textSize(fs);
-    const items = cachedEvents?.items || [];
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
+    const items = eventOrderedItems(now);
+    eventSyncFocus(now, items);
+    const rowY = y0 + lineH + 4;
+    eventScrollBounds = { x: pad, y: rowY - lineH + 4, w: contentW, h: lineH * EVENT_VISIBLE_ROWS, lineH };
+    for (let row = 0; row < EVENT_VISIBLE_ROWS; row++) {
+      const item = items[eventScrollOffset + row];
+      if (!item) continue;
       const activeNow = isEventActiveAt(item, now);
-      if (activeNow) {
-        fill(236, 241, 248);
-      } else {
-        fill(92, 102, 116);
-      }
+      fill(activeNow ? 236 : 92, activeNow ? 241 : 102, activeNow ? 248 : 116);
       const mark = activeNow ? "● " : "○ ";
       const note = item.vermerk ? ` (${item.vermerk})` : "";
-      text(`${mark}${item.typ}: ${item.titel}${note}`, pad, y0 + lineH * (1 + i) + 4);
+      const label = `${mark}${item.typ}: ${item.titel}${note}`;
+      // Auf die sichtbare Breite kuerzen, damit die Scrollleiste frei bleibt.
+      const maxW = contentW - 16;
+      let shown = label;
+      while (shown.length > 1 && textWidth(shown) > maxW) shown = shown.slice(0, -2) + "…";
+      text(shown, pad, rowY + row * lineH);
+    }
+    if (items.length > EVENT_VISIBLE_ROWS) {
+      const barX = width - pad - 5;
+      const barY = eventScrollBounds.y;
+      const barH = eventScrollBounds.h;
+      const thumbH = Math.max(12, barH * EVENT_VISIBLE_ROWS / items.length);
+      const maxOffset = items.length - EVENT_VISIBLE_ROWS;
+      fill(55, 65, 80);
+      rect(barX, barY, 4, barH, 2);
+      fill(150, 175, 205);
+      rect(barX, barY + (barH - thumbH) * eventScrollOffset / maxOffset, 4, thumbH, 2);
     }
   }
 

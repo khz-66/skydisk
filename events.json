@@ -1,34 +1,428 @@
 {
-  "updated": "2026-12-26",
+  "updated": "2027-01-01",
   "status": "Experimentell",
   "items": [
     {
-      "typ": "Finsternis",
-      "titel": "Mondfinsternis Test",
+      "typ": "Numerologie",
+      "titel": "Jahresbeginn 1-1",
       "wiederkehrend": "jaehrlich",
+      "datum": "01-01",
+      "vermerk": "Symbolik: Neubeginn, Einheit, Initiation."
+    },
+    {
+      "typ": "Jahrestag",
+      "titel": "25 Jahre Euro-Bargeld",
       "datum": "2027-01-01",
-      "vermerk": ""
+      "vermerk": "Einführung des Euro-Bargelds 2002. Symbolik: Austausch, Wert, Einheit."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Quadrantiden",
+      "von": "2027-01-03",
+      "bis": "2027-01-04",
+      "vermerk": "Starker Meteorstrom. Symbolik: Wünsche, Inspiration, Impulse."
+    },
+    {
+      "typ": "Astronomie",
+      "titel": "Erde im Perihel",
+      "datum": "2027-01-03",
+      "vermerk": "Kleinster Abstand der Erde zur Sonne. Symbolik: Sonnenkraft, Nähe, Vitalität."
+    },
+    {
+      "typ": "Jahrestag",
+      "titel": "100 Jahre Metropolis",
+      "datum": "2027-01-10",
+      "vermerk": "Uraufführung des Films von Fritz Lang 1927. Symbolik: Technik, Zukunft, Mensch und Maschine."
     },
     {
       "typ": "Komet",
-      "titel": "Beispiel-Komet im Perihel",
-      "von": "2026-12-20",
-      "bis": "2026-12-20",
-      "vermerk": "Experimentell"
+      "titel": "2P/Encke – beste Beobachtungsphase",
+      "von": "2027-01-15",
+      "bis": "2027-01-25",
+      "vermerk": "Komet auf der Nordhalbkugel am Abendhimmel. Symbolik: Wandel, ungewöhnliche Botschaften, Übergang."
+    },
+    {
+      "typ": "Mond",
+      "titel": "Supermond",
+      "datum": "2027-01-22",
+      "vermerk": "Größter und hellster Vollmond des Jahres. Symbolik: Fülle, Verstärkung, Intuition."
     },
     {
       "typ": "Feiertag",
-      "titel": "Silvester / Jahreswechsel",
+      "titel": "Imbolc / Lichtmess",
       "wiederkehrend": "jaehrlich",
-      "datum": "12-31",
-      "vermerk": "Kalender"
+      "datum": "02-01",
+      "vermerk": "Jahreskreisfest. Symbolik: Reinigung, Erwachen, Neubeginn."
+    },
+    {
+      "typ": "Komet",
+      "titel": "2P/Encke – größte Erdnähe",
+      "datum": "2027-02-03",
+      "vermerk": "Größte Erdnähe des Kometen. Symbolik: unerwartete Veränderungen, Übergang."
+    },
+    {
+      "typ": "Finsternis",
+      "titel": "Ringförmige Sonnenfinsternis",
+      "datum": "2027-02-06",
+      "vermerk": "Ringförmige Sonnenfinsternis; in Südamerika, Atlantik und Afrika sichtbar. Symbolik: Transformation, Unterbrechung, Neubeginn."
+    },
+    {
+      "typ": "Komet",
+      "titel": "2P/Encke im Perihel",
+      "datum": "2027-02-10",
+      "vermerk": "Sonnennächster Punkt des Kometen. Symbolik: Transformation, Wandel, Auflösung."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Aschermittwoch",
+      "datum": "2027-02-10",
+      "vermerk": "Beginn der Fastenzeit. Symbolik: Reinigung, Verzicht, Besinnung."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Jupiter in Opposition",
+      "datum": "2027-02-11",
+      "vermerk": "Jupiter gegenüber der Sonne. Symbolik: Weisheit, Expansion, Autorität, Wohlstand."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Mars in Opposition",
+      "datum": "2027-02-19",
+      "vermerk": "Mars gegenüber der Sonne. Symbolik: Tatkraft, Mut, Durchsetzung."
+    },
+    {
+      "typ": "Finsternis",
+      "titel": "Halbschatten-Mondfinsternis",
+      "datum": "2027-02-20",
+      "vermerk": "In Europa sichtbar. Symbolik: Loslassen, verborgene Einflüsse, innere Wandlung."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Ostara / Frühlings-Tagundnachtgleiche",
+      "datum": "2027-03-20",
+      "vermerk": "Astronomischer Frühlingsbeginn. Symbolik: Gleichgewicht, Wachstum, Neubeginn."
+    },
+    {
+      "typ": "Jahrestag",
+      "titel": "200. Todestag Ludwig van Beethoven",
+      "datum": "2027-03-26",
+      "vermerk": "Todestag 1827. Symbolik: schöpferische Kraft, Kunst, Vermächtnis."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Ostersonntag",
+      "datum": "2027-03-28",
+      "vermerk": "Christliches Osterfest. Symbolik: Auferstehung, Wiedergeburt, Erneuerung."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Planetengruppe Merkur, Saturn und Neptun",
+      "datum": "2027-04-18",
+      "vermerk": "Planetengruppe am Himmel. Symbolik: Geist, Struktur, Inspiration, Vision."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Lyriden",
+      "von": "2027-04-22",
+      "bis": "2027-04-23",
+      "vermerk": "Jährlicher Meteorstrom. Symbolik: Inspiration, Erkenntnis, geistige Öffnung."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Beltane",
+      "wiederkehrend": "jaehrlich",
+      "datum": "05-01",
+      "vermerk": "Feuerfest. Lebenskraft, Fruchtbarkeit, Vereinigung, Schutz und Anziehung."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Eta-Aquariiden",
+      "von": "2027-05-05",
+      "bis": "2027-05-06",
+      "vermerk": "Meteorstrom aus dem Staub des Halleyschen Kometen. Symbolik: Reinigung, Bewegung, Inspiration."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Christi Himmelfahrt",
+      "datum": "2027-05-06",
+      "vermerk": "Christlicher Feiertag. Symbolik: Aufstieg, Transzendenz."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Venus-Saturn-Konjunktion",
+      "datum": "2027-05-07",
+      "vermerk": "Symbolik: Bindung, Beständigkeit, Verpflichtung, dauerhafte Beziehungen."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Pfingsten",
+      "datum": "2027-05-16",
+      "vermerk": "Christliches Pfingstfest. Symbolik: Geist, Inspiration, Belebung."
+    },
+    {
+      "typ": "Mond",
+      "titel": "Blue Moon",
+      "datum": "2027-05-20",
+      "vermerk": "Zweiter Vollmond im Kalendermonat Mai. Symbolik: Besonderheit, Ausnahme, zusätzliche Gelegenheit."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Fronleichnam",
+      "datum": "2027-05-27",
+      "vermerk": "Christlicher Feiertag. Symbolik: Sakralisierung, Segnung, Verkörperung."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Litha / Sommersonnenwende",
+      "datum": "2027-06-21",
+      "vermerk": "Astronomischer Sommerbeginn. Symbolik: Sonnenkraft, Vitalität, Fülle, Manifestation."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Litha – Sommersonnenwende",
+      "datum": "2027-06-21",
+      "vermerk": "Sonnenfest. Höhepunkt der Sonnenkraft, Vitalität, Fülle, Manifestation."
+    },
+    {
+      "typ": "Komet",
+      "titel": "C/2025 Y1 (ATLAS) – größte Erdnähe",
+      "datum": "2027-06-22",
+      "vermerk": "Voraussichtlich lichtschwacher Komet; Beobachtung mit Teleskop. Symbolik: Wandel, Entdeckung."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Planetengruppe Merkur, Venus, Saturn, Uranus und Neptun",
+      "datum": "2027-07-02",
+      "vermerk": "Mehrere Planeten in einem Himmelsbereich. Symbolik: Vereinigung verschiedener Kräfte."
+    },
+    {
+      "typ": "Numerologie",
+      "titel": "Spiegelzahl 07.07.",
+      "wiederkehrend": "jaehrlich",
+      "datum": "07-07",
+      "vermerk": "Symbolische Zahlensignatur. Symbolik: Erkenntnis, Spiritualität, Innenschau."
+    },
+    {
+      "typ": "Finsternis",
+      "titel": "Halbschatten-Mondfinsternis",
+      "datum": "2027-07-18",
+      "vermerk": "In Teilen Afrikas, Asiens und Australiens sichtbar. Symbolik: Loslassen, innere Wandlung."
+    },
+    {
+      "typ": "Komet",
+      "titel": "45P/Honda-Mrkos-Pajdusakova – größte Erdnähe",
+      "datum": "2027-07-21",
+      "vermerk": "Komet in Erdnähe. Symbolik: Bewegung, Veränderung, Wiederkehr."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Südliche Delta-Aquariiden",
+      "von": "2027-07-29",
+      "bis": "2027-07-31",
+      "vermerk": "Meteorstrom. Symbolik: Fluss, Reinigung, Loslassen."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Lughnasadh / Lammas",
+      "wiederkehrend": "jaehrlich",
+      "datum": "08-01",
+      "vermerk": "Erntefest. Symbolik: Ernte, Dankbarkeit, Opfer, Ausgleich."
+    },
+    {
+      "typ": "Finsternis",
+      "titel": "Totale Sonnenfinsternis",
+      "datum": "2027-08-02",
+      "vermerk": "Totalität in Südspanien, Nordafrika und Nahost; in Deutschland partiell sichtbar. Symbolik: Transformation, Schwellenzustand, Neubeginn."
+    },
+    {
+      "typ": "Numerologie",
+      "titel": "Spiegelzahl 08.08.",
+      "wiederkehrend": "jaehrlich",
+      "datum": "08-08",
+      "vermerk": "Symbolische Zahlensignatur. Symbolik: Macht, Fülle, Ausgleich."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Perseiden",
+      "von": "2027-08-12",
+      "bis": "2027-08-13",
+      "vermerk": "Jährlicher Meteorstrom; Mondlicht erschwert die Beobachtung. Symbolik: Wünsche, Visionen, Inspiration."
+    },
+    {
+      "typ": "Finsternis",
+      "titel": "Halbschatten-Mondfinsternis",
+      "datum": "2027-08-17",
+      "vermerk": "Symbolik: Nachwirkung, Integration, Loslassen."
     },
     {
       "typ": "Merktag",
       "titel": "Geburtstag des Magus",
       "wiederkehrend": "jaehrlich",
       "datum": "08-26",
-      "vermerk": "Persönlich"
+      "vermerk": "Persönlich. Individueller Jahrestag und geeigneter Termin für persönliche Bilanz, Erneuerung und Selbstweihe."
+    },
+    {
+      "typ": "Komet",
+      "titel": "45P/Honda-Mrkos-Pajdusakova im Perihel",
+      "datum": "2027-08-30",
+      "vermerk": "Periheldurchgang. Symbolik: Wiederkehr, Wandel."
+    },
+    {
+      "typ": "Numerologie",
+      "titel": "Spiegelzahl 09.09.",
+      "wiederkehrend": "jaehrlich",
+      "datum": "09-09",
+      "vermerk": "Symbolische Zahlensignatur. Symbolik: Vollendung, Abschluss."
+    },
+    {
+      "typ": "Komet",
+      "titel": "300P/Catalina im Perihel",
+      "datum": "2027-09-13",
+      "vermerk": "Periheldurchgang. Symbolik: Übergang, Veränderung."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Planetengruppe Merkur, Venus und Mars",
+      "datum": "2027-09-18",
+      "vermerk": "Symbolik: Denken, Anziehung und Handlung zusammenführen."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Mabon / Herbst-Tagundnachtgleiche",
+      "datum": "2027-09-23",
+      "vermerk": "Astronomischer Herbstbeginn. Symbolik: Gleichgewicht, Ernte, Rückschau, Dankbarkeit und Loslassen."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Neptun in Opposition",
+      "datum": "2027-09-28",
+      "vermerk": "Symbolik: Imagination, Mystik, Inspiration, Auflösung von Grenzen."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Saturn in Opposition",
+      "datum": "2027-10-18",
+      "vermerk": "Symbolik: Ordnung, Verantwortung, Prüfung, Begrenzung."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Orioniden",
+      "von": "2027-10-21",
+      "bis": "2027-10-22",
+      "vermerk": "Meteorstrom aus dem Staub des Halleyschen Kometen. Symbolik: Erkenntnis, Vision, geistige Bewegung."
+    },
+    {
+      "typ": "Komet",
+      "titel": "300P/Catalina – größte Erdnähe",
+      "datum": "2027-10-23",
+      "vermerk": "Größte Erdnähe. Symbolik: Veränderung, Annäherung, Übergang."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Samhain",
+      "wiederkehrend": "jaehrlich",
+      "datum": "10-31",
+      "vermerk": "Schwellenfest. Symbolik: Ahnen, Erinnerung, Tod, Übergang und Transformation, Kontakt zu Verstorbenen."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Allerheiligen",
+      "wiederkehrend": "jaehrlich",
+      "datum": "11-01",
+      "vermerk": "Gedenktag. Symbolik: Heilige, Ahnen, Gedenken."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Allerseelen",
+      "wiederkehrend": "jaehrlich",
+      "datum": "11-02",
+      "vermerk": "Totengedenken. Symbolik: Ahnenarbeit, Erinnerung, Verbindung."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Tauriden",
+      "von": "2027-11-04",
+      "bis": "2027-11-05",
+      "vermerk": "Meteorstrom. Symbolik: Erdung, Transformation, Geduld."
+    },
+    {
+      "typ": "Numerologie",
+      "titel": "Spiegelzahl 11.11.",
+      "wiederkehrend": "jaehrlich",
+      "datum": "11-11",
+      "vermerk": "Symbolische Zahlensignatur. Symbolik: Schwelle, Bewusstsein, Synchronizität."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Leoniden",
+      "von": "2027-11-17",
+      "bis": "2027-11-18",
+      "vermerk": "Meteorstrom. Symbolik: Durchbruch, Dynamik, Erneuerung."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Venus-Mars-Konjunktion",
+      "datum": "2027-11-25",
+      "vermerk": "Sehr enge scheinbare Begegnung. Symbolik: Polarität, Vereinigung, Anziehung, Ausgleich."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Erster Advent",
+      "datum": "2027-11-28",
+      "vermerk": "Beginn der Adventszeit. Symbolik: Erwartung, Vorbereitung, inneres Licht."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Uranus in Opposition",
+      "datum": "2027-11-30",
+      "vermerk": "Symbolik: Umbruch, Freiheit, Erneuerung, Befreiung."
+    },
+    {
+      "typ": "Numerologie",
+      "titel": "Spiegelzahl 12.12.",
+      "wiederkehrend": "jaehrlich",
+      "datum": "12-12",
+      "vermerk": "Symbolische Zahlensignatur. Symbolik: Ordnung, Vollständigkeit, Integration."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Geminiden",
+      "von": "2027-12-13",
+      "bis": "2027-12-14",
+      "vermerk": "Starker Meteorstrom; Vollmond beeinträchtigt die Beobachtung. Symbolik: Dualität, Kommunikation, Austausch."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Wintersonnenwende (traditionell)",
+      "wiederkehrend": "jaehrlich",
+      "datum": "12-21",
+      "vermerk": "Traditioneller Termin. Symbolik: Wiedergeburt des Lichts, Erneuerung."
+    },
+    {
+      "typ": "Meteorstrom",
+      "titel": "Ursiden",
+      "von": "2027-12-21",
+      "bis": "2027-12-22",
+      "vermerk": "Kleiner Meteorstrom. Symbolik: Rückzug, Sammlung, Winterruhe."
+    },
+    {
+      "typ": "Jahreskreisfest",
+      "titel": "Wintersonnenwende (astronomisch)",
+      "datum": "2027-12-22",
+      "vermerk": "Astronomischer Winterbeginn. Symbolik: Wendepunkt, Rückkehr des Lichts, Neubeginn."
+    },
+    {
+      "typ": "Planetenkonstellation",
+      "titel": "Planetengruppe Merkur, Venus, Mars, Saturn, Uranus und Neptun",
+      "datum": "2027-12-25",
+      "vermerk": "Mehrere Planeten gemeinsam am Himmel. Symbolik: Ganzheit, Verbindung, Abschluss."
+    },
+    {
+      "typ": "Feiertag",
+      "titel": "Silvester / Jahreswechsel",
+      "wiederkehrend": "jaehrlich",
+      "datum": "12-31",
+      "vermerk": "Kalender. Symbolik: Abschluss, Rückschau, Neubeginn."
     }
   ]
 }
