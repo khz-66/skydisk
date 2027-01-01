@@ -49,6 +49,9 @@ let tageskarteData = null;
 let dailyCardMap = {};
 let tarotFileCatalog = []; // optionale Liste aus tarot/manifest.json oder tarot/files.json
 let matchedTarotCards = []; // Serverkarte zuerst, dann maximal zwei lokale Karten
+let tarotBoxes = [], tarotMeaningSources = new Map(), tarotPaths = new WeakMap();
+let tarotViewer = null, tarotMeaningVisible = false;
+const TAROT_PRESS_MS = 500;
 let localTarotDecks = []; // [{name, files: Map(suite/rank -> File)}]
 let localTarotButton = null;
 let localTarotClearButton = null;
@@ -503,7 +506,7 @@ function refreshTarotCardsForDate(dateObj) {
   matchedTarotCards = [];
   function addAt(index, filename, img) {
     if (generation !== tarotLoadGeneration) return;
-    matchedTarotCards[index] = { key, cardSpec: spec, filename, img };
+    matchedTarotCards[index] = { key, cardSpec: spec, filename, img, source: index ? visibleLocalDecks[index-1]?.files.get(`${suite}/${rank}`) : null };
   }
   const candidates = [...new Set(getServerTarotCandidates(suite, rank))];
   // Kandidaten parallel prüfen statt auf bis zu sechs aufeinanderfolgende
@@ -551,6 +554,12 @@ function refreshTarotCardsForDate(dateObj) {
 }
 function setLocalTarotFolder(fileList) {
   const groups = new Map();
+  tarotMeaningSources.clear();
+  for (const file of fileList) {
+    if (file.name.toLowerCase() !== "bedeutung.txt") continue;
+    const path = tarotPaths.get(file) || file.webkitRelativePath || file.name;
+    tarotMeaningSources.set(path.slice(0, path.lastIndexOf("/")), file);
+  }
   for (const file of Array.from(fileList || [])) {
     if (!/\.(png|jpe?g)$/i.test(file.name)) continue;
     const parsed = parseFilenameSuiteRank(file.name);
@@ -610,14 +619,15 @@ function setLocalTarotFolder(fileList) {
   }
   async function collectTarotFolderFiles(handle) {
     const files = [];
-    async function visit(dir, depth) {
+    async function visit(dir, depth, path = "") {
       if (depth > 4) return;
       for await (const entry of dir.values()) {
-        if (entry.kind === "file" && /\.(png|jpe?g)$/i.test(entry.name)) {
+        if (entry.kind === "file" && (/\.(png|jpe?g)$/i.test(entry.name) || entry.name.toLowerCase() === "bedeutung.txt")) {
+          tarotPaths.set(entry, [path, entry.name].filter(Boolean).join("/"));
           // Nur Dateihandles katalogisieren; Bilder erst bei Bedarf öffnen.
           files.push(entry);
         } else if (entry.kind === "directory") {
-          await visit(entry, depth + 1);
+          await visit(entry, depth + 1, [path, entry.name].filter(Boolean).join("/"));
         }
       }
     }
@@ -11345,7 +11355,192 @@ function keyPressed() {
   }
 }
 
+
+let tarotDown = null;
+let tarotIgnoreMouseUntil = 0;
+function tarotPressStart(x,y) {
+  const box = tarotBoxes.find(b=>x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h);
+  if (!box) return false;
+  if (tarotDown) return true; // Keine zweite Erkennung desselben Fingerdrucks.
+  tarotDown = {box, x, y, long:false};
+  tarotDown.timer = setTimeout(()=>{
+    if (tarotDown?.box === box) { tarotDown.long=true; openTarotViewer(box.entry, true); }
+  },TAROT_PRESS_MS);
+  return true;
+}
+function mouseReleased() {
+  if (!tarotDown) return;
+  const press=tarotDown; tarotDown=null; clearTimeout(press.timer);
+  if (!press.long && Math.hypot(mouseX-press.x,mouseY-press.y)<30) openTarotViewer(press.box.entry,false);
+  return false;
+}
+function touchMoved() {
+  if (tarotDown && Math.hypot(mouseX-tarotDown.x,mouseY-tarotDown.y)>30) {
+    clearTimeout(tarotDown.timer); tarotDown=null;
+  }
+}
+// Touch-Ereignisse direkt behandeln: Ein langer Druck auf die noch
+// geschlossene Tarotkarte soll die Bedeutung ohne vorheriges Öffnen zeigen.
+function touchStarted(event) {
+  if (tarotViewer) return false;
+  const touch = event?.touches?.[0];
+  if (!touch) return;
+  const canvas = document.querySelector('canvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = (touch.clientX - rect.left) * width / rect.width;
+  const y = (touch.clientY - rect.top) * height / rect.height;
+  if (tarotPressStart(x, y)) {
+    tarotIgnoreMouseUntil = Date.now() + 1000;
+    event.preventDefault();
+    return false;
+  }
+}
+function touchEnded(event) {
+  if (!tarotDown) return;
+  const touch = event?.changedTouches?.[0];
+  if (touch) {
+    const canvas = document.querySelector('canvas');
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (touch.clientX - rect.left) * width / rect.width;
+      const y = (touch.clientY - rect.top) * height / rect.height;
+      const press = tarotDown;
+      tarotDown = null;
+      clearTimeout(press.timer);
+      if (!press.long && Math.hypot(x - press.x, y - press.y) < 30)
+        openTarotViewer(press.box.entry, false);
+      event.preventDefault();
+      return false;
+    }
+  }
+  return mouseReleased();
+}
+
+function tarotMeaningPosition(spec) {
+  const {suite,rank}=parseSuiteAndRank(spec);
+  if(suite==='g') return Number(rank);
+  const base={w:22,c:36,s:50,p:64}[suite];
+  const pos=['01','02','03','04','05','06','07','08','09','10','p','kn','q','k'].indexOf(rank);
+  return base===undefined || pos<0 ? -1 : base+pos;
+}
+async function tarotMeaningFor(entry) {
+  let raw=null;
+  try {
+    if(entry.source) {
+      const path=tarotPaths.get(entry.source)||entry.source.webkitRelativePath||entry.source.name;
+      const file=tarotMeaningSources.get(path.slice(0,path.lastIndexOf('/')));
+      if(file) raw=await (typeof file.getFile==='function' ? await file.getFile() : file).text();
+    } else {
+      // Server: Bedeutung im Unterverzeichnis des jeweiligen Decks.
+      const deck=parseFilenameSuiteRank(entry.filename)?.deck;
+      if(deck) {
+        // rws-Dateien liegen direkt in tarot/, andere Decks in tarot/<Deck>/.
+        const urls = deck.toLowerCase() === 'rws'
+          ? [`${TAROT_DIR}/bedeutung.txt`, `${TAROT_DIR}/${encodeURIComponent(deck)}/bedeutung.txt`]
+          : [`${TAROT_DIR}/${encodeURIComponent(deck)}/bedeutung.txt`];
+        for (const url of urls) {
+          const response=await fetch(url);
+          if(response.ok) { raw=await response.text(); break; }
+        }
+      }
+    }
+  } catch(e) { console.warn('Tarot-Bedeutung',e); }
+  if(raw===null) return {text:'Keine bedeutung.txt im Deck-Unterverzeichnis gefunden.',size:24};
+  const lines=raw.replace(/\r/g,'').split('\n');
+  // Schriftgroesse aus der ersten nichtleeren Zeile lesen (z.B. size=6).
+  const headerIndex=lines.findIndex(line=>line.trim().length>0);
+  const header=headerIndex>=0 ? lines[headerIndex].trim().replace(/^\uFEFF/,'') : '';
+  const m=header.match(/^(?:(?:size|fontsize|schrift)\s*=\s*)?(\d+(?:\.\d+)?)$/i);
+  const size=m ? Math.max(1,Math.min(150,Number(m[1]))) : 24;
+  if(m) lines.splice(headerIndex,1);
+  const entries=lines.join('\n').split('###').map(t=>t.trim()).filter(Boolean);
+  return {text:entries[tarotMeaningPosition(entry.cardSpec)]||'Keine Bedeutung für diese Karte vorhanden.',size};
+}
+function closeTarotViewer() { if(tarotViewer?._resizeHandler) window.removeEventListener('resize',tarotViewer._resizeHandler); if(tarotViewer) tarotViewer.remove(); tarotViewer=null; tarotMeaningVisible=false; }
+function openTarotViewer(entry,showMeaning) {
+  closeTarotViewer();
+  const overlay=document.createElement('div'); tarotViewer=overlay;
+  Object.assign(overlay.style,{position:'fixed',inset:'0',background:'#000',zIndex:'99999',display:'flex',alignItems:'center',justifyContent:'center',touchAction:'none'});
+  const img=document.createElement('canvas');
+  img.width=entry.img.width; img.height=entry.img.height;
+  img.getContext('2d').drawImage(entry.img.canvas,0,0);
+  // Karte und Text liegen im selben, exakt skalierten Container.
+  const card=document.createElement('div');
+  Object.assign(card.style,{position:'relative',flex:'none',overflow:'hidden'});
+  Object.assign(img.style,{display:'block',width:'100%',height:'100%',pointerEvents:'none'});
+  card.appendChild(img);
+  const meaning=document.createElement('div');
+  Object.assign(meaning.style,{
+    display:'none',position:'absolute',inset:'0',
+    padding:'12px',boxSizing:'border-box',overflowY:'auto',
+    whiteSpace:'pre-wrap',color:'#fff',
+    background:'rgba(0,0,0,.55)',lineHeight:'1.35',
+    overflowWrap:'anywhere',textAlign:'left'
+  });
+  card.appendChild(meaning);
+  overlay.appendChild(card);
+  function fitCard() {
+    const naturalW=entry.img.width, naturalH=entry.img.height;
+    if(!(naturalW>0&&naturalH>0))return;
+    const factor=Math.min(1080/naturalW,
+      Math.max(1,window.innerWidth-40)/naturalW,
+      Math.max(1,window.innerHeight-40)/naturalH);
+    card.style.width=`${naturalW*factor}px`;
+    card.style.height=`${naturalH*factor}px`;
+  }
+  overlay._resizeHandler=fitCard;
+  window.addEventListener('resize',fitCard);
+  fitCard();
+  async function toggleMeaning() {
+    tarotMeaningVisible=!tarotMeaningVisible;
+    meaning.style.display=tarotMeaningVisible?'block':'none';
+    if(tarotMeaningVisible) {
+      meaning.textContent='Lade Bedeutung ...';
+      const result=await tarotMeaningFor(entry);
+      if(tarotViewer!==overlay||!tarotMeaningVisible)return;
+      meaning.textContent=result.text;
+      meaning.style.fontSize=`${result.size}px`;
+    }
+  }
+  let down=null, timer=null, longDone=false;
+  overlay.addEventListener('pointerdown',e=>{
+    if(e.target.tagName==='BUTTON')return;
+    down={x:e.clientX,y:e.clientY};longDone=false;
+    timer=setTimeout(()=>{if(down){longDone=true;toggleMeaning();}},TAROT_PRESS_MS);
+  });
+  overlay.addEventListener('pointermove',e=>{
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>25){clearTimeout(timer);down=null;}
+  });
+  overlay.addEventListener('pointerup',()=>{clearTimeout(timer);down=null;});
+  overlay.addEventListener('pointercancel',()=>{clearTimeout(timer);down=null;});
+  // Auf Android kann der synthetische click nach einem Touch ausbleiben.
+  // Deshalb kurze Pointer-Beruehrungen direkt beim Loslassen auswerten.
+  let lastPointerUp=0;
+  overlay.addEventListener('pointerup',e=>{
+    if(e.target.closest('button') || longDone || !down) return;
+    if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>25) return;
+    lastPointerUp=Date.now();
+    if(tarotMeaningVisible){tarotMeaningVisible=false;meaning.style.display='none';}
+    else closeTarotViewer();
+  },true);
+  overlay.addEventListener('click',e=>{
+    if(e.target.closest('button') || longDone || Date.now()-lastPointerUp<500) return;
+    if(tarotMeaningVisible){tarotMeaningVisible=false;meaning.style.display='none';}
+    else closeTarotViewer();
+  });
+  const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Schließen');close.type='button';
+  Object.assign(close.style,{position:'absolute',right:'12px',top:'12px',zIndex:'3',fontSize:'32px',color:'#fff',background:'#333',border:'1px solid #aaa',borderRadius:'8px',width:'48px',height:'48px',touchAction:'manipulation'});
+  close.addEventListener('pointerup',e=>{e.stopPropagation();e.preventDefault();closeTarotViewer();});
+  close.addEventListener('click',e=>{e.stopPropagation();closeTarotViewer();});overlay.appendChild(close);
+  document.body.appendChild(overlay);
+  if(showMeaning)toggleMeaning();
+}
+
 function mousePressed() {
+  if (Date.now() < tarotIgnoreMouseUntil) return false;
+  if (tarotViewer) return false;
+  if (tarotPressStart(mouseX, mouseY)) return false;
   if (suppressTimeStripClick || (timeStripBounds && mouseX >= timeStripBounds.x1 && mouseX <= timeStripBounds.x2 && mouseY >= timeStripBounds.y1 && mouseY <= timeStripBounds.y2)) return;
   if (isEmptyDiscArea(mouseX, mouseY)) return; // Freie Scheibe wird per Pointer-up behandelt.
   handleCanvasPressAt(mouseX, mouseY);
@@ -11493,6 +11688,7 @@ function getLayoutMetrics(state, nowForLayout) {
 }
 
 function draw() {
+  tarotBoxes = [];
   background(11, 15, 23);
 
   advanceSimulationTime();
@@ -12793,6 +12989,7 @@ function drawTarotDayBlock(x, y, maxW, fs, lineH, now, sectionSpec) {
   text(`Tageskarte (${mdKey}): ${cardSpec}`, x, y + lineH + 4);
 
   const cardsToShow = matchedTarotCards;
+  tarotBoxes = [];
   const { count, cardW, cardH, gap } = sectionSpec.stripMetrics || computeTarotStripMetrics(maxW);
   if (localTarotDecks.length) {
     const visible = getVisibleLocalTarotDecks();
@@ -12822,7 +13019,8 @@ function drawTarotDayBlock(x, y, maxW, fs, lineH, now, sectionSpec) {
       const scale = min(cardW / imgObj.width, cardH / imgObj.height, TAROT_MAX_CARD_HEIGHT / imgObj.height);
       drawW = max(1, floor(imgObj.width * scale));
       drawH = min(TAROT_MAX_CARD_HEIGHT, max(1, floor(imgObj.height * scale)));
-      image(imgObj, cxCard, imgTopY, drawW, drawH);
+      push(); imageMode(CORNER); image(imgObj, cxCard, imgTopY, drawW, drawH); pop();
+      tarotBoxes.push({x:cxCard,y:imgTopY,w:drawW,h:drawH,entry});
     } else {
       fill(20, 28, 42);
       stroke(90, 115, 150);
