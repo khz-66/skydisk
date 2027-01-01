@@ -2,6 +2,9 @@ let scheibeImg = null;
 let showOuterZodiacSymbols = false; // Antippen des aeusseren Sternbildrings
 const outerZodiacNamesVisible = new Set(); // Namen einzeln ein-/ausblenden
 let outerZodiacPress = null;
+let showAspectLines = true; // Langes Druecken auf freie Scheibenflaeche schaltet Aspektlinien um.
+let emptyDiscPress = null;
+const ASPECT_LONG_PRESS_MS = 650;
 const OUTER_ZODIAC_LONG_PRESS_MS = 650;
 let cachedEvents = {
   updated: "lokaler Fallback",
@@ -11254,6 +11257,7 @@ function setup() {
   const cnv = createCanvas(vw, getCanvasHeight());
   applyScrollablePageStyle(cnv);
   setupOuterZodiacLongPress(cnv);
+  setupEmptyDiscLongPress(cnv);
   installTimeStripGesture(cnv);
   textFont("sans-serif");
   dailyCardMap = buildDailyCardMap(null);
@@ -11343,6 +11347,7 @@ function keyPressed() {
 
 function mousePressed() {
   if (suppressTimeStripClick || (timeStripBounds && mouseX >= timeStripBounds.x1 && mouseX <= timeStripBounds.x2 && mouseY >= timeStripBounds.y1 && mouseY <= timeStripBounds.y2)) return;
+  if (isEmptyDiscArea(mouseX, mouseY)) return; // Freie Scheibe wird per Pointer-up behandelt.
   handleCanvasPressAt(mouseX, mouseY);
 }
 
@@ -12019,6 +12024,67 @@ function outerZodiacHit(px, py) {
   }
   return best <= 30 ? nearest : {name:null, type:null};
 }
+// Nur freie Bereiche innerhalb der Scheibe: keine Planeten, Knoten oder Motive.
+function isEmptyDiscArea(px, py) {
+  if (dist(px, py, discGeom.cx, discGeom.cy) > discGeom.r) return false;
+  if (py <= topBarHeight + 2) return false;
+  for (const box of symbolHitboxes) {
+    if (dist(px, py, box.x, box.y) <= box.hitR + 10) return false;
+  }
+  for (const box of nodeHitboxes) {
+    if (dist(px, py, box.x, box.y) <= box.hitR + 10) return false;
+  }
+  for (const box of motiveHitboxes) {
+    if (dist(px, py, box.x, box.y) <= box.hitR + 6) return false;
+  }
+  return true;
+}
+
+function setupEmptyDiscLongPress(cnv) {
+  const el = cnv.elt;
+  const position = ev => {
+    const rect = el.getBoundingClientRect();
+    return { x: (ev.clientX - rect.left) * width / rect.width,
+             y: (ev.clientY - rect.top) * height / rect.height };
+  };
+  const clear = () => {
+    if (emptyDiscPress?.timer) clearTimeout(emptyDiscPress.timer);
+    emptyDiscPress = null;
+  };
+  el.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || emptyDiscPress) return;
+    const p = position(ev);
+    if (!isEmptyDiscArea(p.x, p.y)) return;
+    const press = { id: ev.pointerId, x: p.x, y: p.y, canceled: false, fired: false, timer: null };
+    emptyDiscPress = press;
+    press.timer = setTimeout(() => {
+      if (emptyDiscPress !== press || press.canceled) return;
+      showAspectLines = !showAspectLines;
+      press.fired = true;
+    }, ASPECT_LONG_PRESS_MS);
+  });
+  el.addEventListener("pointermove", ev => {
+    const press = emptyDiscPress;
+    if (!press || ev.pointerId !== press.id) return;
+    const p = position(ev);
+    if (dist(p.x, p.y, press.x, press.y) > 16 || !isEmptyDiscArea(p.x, p.y)) {
+      press.canceled = true;
+      if (press.timer) clearTimeout(press.timer);
+    }
+  });
+  el.addEventListener("pointerup", ev => {
+    const press = emptyDiscPress;
+    if (!press || ev.pointerId !== press.id) return;
+    if (!press.fired && !press.canceled) handleCanvasPressAt(press.x, press.y);
+    clear();
+  });
+  el.addEventListener("pointercancel", clear);
+  el.addEventListener("contextmenu", ev => {
+    const p = position(ev);
+    if (isEmptyDiscArea(p.x, p.y)) ev.preventDefault();
+  });
+}
+
 function setupOuterZodiacLongPress(cnv) {
   const el = cnv.elt;
   const position = ev => {
@@ -12211,7 +12277,7 @@ function drawOverlays(cx, cy, r, ringR, state, now) {
   strokeWeight(0.8);
   circle(0, 0, ringR * 2);
 
-  for (const asp of state.aspects) {
+  if (showAspectLines) for (const asp of state.aspects) {
     const p1 = lonToRingPoint(asp.lonA, ringR);
     const p2 = lonToRingPoint(asp.lonB, ringR);
     const [cr, cg, cb] = asp.col;
